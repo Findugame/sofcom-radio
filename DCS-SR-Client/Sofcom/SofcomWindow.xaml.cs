@@ -33,6 +33,8 @@ public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessa
     {
         GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
 
+        var cap = Environment.GetEnvironmentVariable("SOFCOM_CAPTURE");
+        if (cap != null) SofcomCapture.Prepare(cap);
         InitializeComponent();
 
         Images.Init();
@@ -54,7 +56,7 @@ public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessa
         };
 
         EventBus.Instance.SubscribeOnUIThread(this);
-        Loaded += async (_, _) => await _viewModel.StartAsync();
+        Loaded += async (_, _) => { if (cap != null) await SofcomCapture.RunAsync(this, _viewModel); else await _viewModel.StartAsync(); };
     }
 
     private void PlaceOnScreen()
