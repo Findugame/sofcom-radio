@@ -4,6 +4,7 @@ using System.Windows.Input;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Singletons;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Utils;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Helpers;
+using Ciribob.DCS.SimpleRadio.Standalone.Common.Settings;
 
 namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 
@@ -37,6 +38,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     public bool IsTransmitting { get; private set; }
     public bool IsReceiving { get; private set; }
     public string Status { get; private set; } = "";
+    public string Talker => IsReceiving ? Status : "";
     public string KeyText { get; private set; }
     public string KeyLabel { get; private set; }
 
@@ -80,6 +82,39 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
             Refresh();
             if (wasUsed != IsUsed) _parent.Tree.OnProfileChanged();
         }
+    }
+
+    // ---- which ear: -1 left, 0 both, 1 right. SRS keeps it with the player's other settings ----
+
+    private ProfileSettingsKeys PanKey => ProfileSettingsKeys.Radio1Channel + (Number - 1);
+    private double Pan => GlobalSettingsStore.Instance.ProfileSettingsStore.GetClientSettingFloat(PanKey);
+
+    public bool IsLeft
+    {
+        get => Pan < -0.3;
+        set => SetPan(value, -1);
+    }
+
+    public bool IsCenter
+    {
+        get => !IsLeft && !IsRight;
+        set => SetPan(value, 0);
+    }
+
+    public bool IsRight
+    {
+        get => Pan > 0.3;
+        set => SetPan(value, 1);
+    }
+
+    private void SetPan(bool isChosen, float pan)
+    {
+        // the two other buttons also report that they are no longer chosen
+        if (!isChosen) return;
+        GlobalSettingsStore.Instance.ProfileSettingsStore.SetClientSettingFloat(PanKey, pan);
+        NotifyPropertyChanged(nameof(IsLeft));
+        NotifyPropertyChanged(nameof(IsCenter));
+        NotifyPropertyChanged(nameof(IsRight));
     }
 
     public double Volume
