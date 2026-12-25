@@ -164,57 +164,27 @@ public partial class App : Application
         {
             Logger.Info($"Attempting to elevate to admin");
 
-            Task.Run(async Task () =>
+            try
             {
-                var location = AppDomain.CurrentDomain.BaseDirectory;
-
-                var startInfo = new ProcessStartInfo
+                Process.Start(new ProcessStartInfo
                 {
                     UseShellExecute = true,
-                    WorkingDirectory = "\"" + location + "\"",
+                    WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory,
                     FileName = Environment.ProcessPath,
                     Verb = "runas",
                     Arguments = GetArgsString() + " -allowMultiple"
-                };
-                try
-                {
-                    //TODO fix process start
-                    var p = Process.Start(startInfo);
-                    var dispatcher = Dispatcher;
-                    if (dispatcher != null)
-                    {
-                        //shutdown this process as another has started
-                        await Dispatcher.InvokeAsync(async Task () =>
-                        {
-                            if (_notifyIcon != null)
-                                _notifyIcon.Visible = false;
+                });
+            }
+            catch (Win32Exception ex)
+            {
+                // the player said no to Windows: the radio still works, only the keys may not in some games
+                Logger.Warn(ex, "Not restarted as administrator");
+                return;
+            }
 
-                            try
-                            {
-                                ClientStateSingleton.Instance.Close();
-                            }
-                            catch (Exception)
-                            {
-                                // ignored
-                            }
-
-                            Environment.Exit(0);
-                        });
-                    }
-                    
-                }
-                catch (Win32Exception)
-                {
-                    await TaskDialog.ShowDialogAsync(new TaskDialogPage
-                    {
-                        Caption = "UAC Error",
-                        Heading = "SRS could not restart with elevated privileges.",
-                        Text = $"Unless you have a very specific need you should disable the Require Admin option in the settings.",
-                        Icon = TaskDialogIcon.Warning,
-                        Buttons = { TaskDialogButton.OK }
-                    });
-                }
-            });
+            // leave before any window opens, or the radio seems to start twice
+            LogManager.Shutdown();
+            Environment.Exit(0);
         }
     }
 

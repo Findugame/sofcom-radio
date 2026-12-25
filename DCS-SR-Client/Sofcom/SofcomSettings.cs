@@ -63,6 +63,11 @@ public class SofcomSettings
     public bool HasConnected { get; set; }
     public bool ShowTree { get; set; }
 
+    // the player's own levels, for channels 1 to 10
+    public double[] Volumes { get; set; }
+    public bool[] Muted { get; set; }
+    public int ArmedChannels { get; set; } = 1 << 1;
+
     public static SofcomSettings Load()
     {
         SofcomSettings settings = null;
@@ -90,6 +95,10 @@ public class SofcomSettings
             settings.Servers.Clear();
             AddHomeServer(settings.Servers);
         }
+
+        if (settings.Volumes?.Length != SofcomTalk.ChannelCount)
+            settings.Volumes = Enumerable.Repeat(100.0, SofcomTalk.ChannelCount).ToArray();
+        if (settings.Muted?.Length != SofcomTalk.ChannelCount) settings.Muted = new bool[SofcomTalk.ChannelCount];
 
         settings.SelectedServer = Math.Clamp(settings.SelectedServer, 0, settings.Servers.Count - 1);
         return settings;

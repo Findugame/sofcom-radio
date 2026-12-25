@@ -12,12 +12,14 @@ namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 public class SofcomChannelViewModel : PropertyChangedBaseClass
 {
     private readonly SofcomViewModel _parent;
-    private double _volume = 100;
+    private double _volume;
 
     public SofcomChannelViewModel(int number, SofcomViewModel parent)
     {
         Number = number;
         _parent = parent;
+        _volume = Math.Clamp(parent.Settings.Volumes[number - 1], 0, 100);
+        IsMuted = parent.Settings.Muted[number - 1];
 
         ToggleTalkCommand = new DelegateCommand(ToggleTalk);
         ToggleMuteCommand = new DelegateCommand(ToggleMute);
@@ -126,6 +128,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
             if (value > 0) IsMuted = false;
             NotifyPropertyChanged(nameof(Volume));
             PushVolume();
+            RememberLevel();
         }
     }
 
@@ -142,6 +145,13 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         var key = SofcomKeys.Describe(SofcomKeys.ForChannel(Number));
         KeyText = key ?? "Touche";
         KeyLabel = key == null ? "Choisir une touche" : $"Touche : {key}";
+    }
+
+    private void RememberLevel()
+    {
+        _parent.Settings.Volumes[Number - 1] = _volume;
+        _parent.Settings.Muted[Number - 1] = IsMuted;
+        _parent.SaveSoon();
     }
 
     private void PushVolume()
@@ -191,6 +201,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     {
         IsMuted = !IsMuted;
         PushVolume();
+        RememberLevel();
         Refresh();
     }
 
