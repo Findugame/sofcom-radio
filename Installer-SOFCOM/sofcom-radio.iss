@@ -1,5 +1,7 @@
 ﻿; Installer of SOFCOM Radio, built by publish-sofcom.ps1 with Inno Setup.
-; It never touches SRS: other folder, other shortcuts, other entry in the Windows program list.
+; It has its own folder, shortcuts and entry in the Windows program list.
+; "Remplacer SRS" only puts the SRS client folder and shortcut away; uninstalling brings them back.
+; The SRS server program and the DCS scripts are never touched.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -36,6 +38,7 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 
 [Tasks]
 Name: "bureau"; Description: "Mettre un raccourci sur le Bureau"
+Name: "remplacer"; Description: "Remplacer SRS (tes touches, ton serveur et tes canaux sont repris ; SRS revient si tu désinstalles)"; Check: SrsFound
 
 [Files]
 Source: "..\sofcom-build\*"; DestDir: "{app}"; Excludes: "SR-ClientRadio.exe,*.pdb,*.so"; Flags: ignoreversion recursesubdirs
@@ -53,6 +56,71 @@ Filename: "{app}\SOFCOM Radio.exe"; WorkingDir: "{app}"; Description: "Ouvrir SO
 Type: files; Name: "{app}\clientlog*.txt"
 
 [Code]
+const
+  ReplacedFolder = 'Client-remplace-par-SOFCOM'; { also in SofcomImport.cs }
+
+function SrsRoot(): String;
+begin
+  if not RegQueryStringValue(HKCU, 'SOFTWARE\DCS-SR-Standalone', 'SRPathStandalone', Result) or
+     not DirExists(Result) then
+    Result := ExpandConstant('{commonpf64}\DCS-SimpleRadio-Standalone');
+  Result := RemoveBackslashUnlessRoot(Result);
+  { this path goes into a command line run as administrator }
+  if (Pos('"', Result) > 0) or (Pos('%', Result) > 0) then Result := '';
+end;
+
+function SrsFound(): Boolean;
+begin
+  Result := (SrsRoot() <> '') and FileExists(SrsRoot() + '\Client\SR-ClientRadio.exe') and
+            not DirExists(SrsRoot() + '\' + ReplacedFolder);
+end;
+
+{ SRS is in Program Files: Windows asks for the permission }
+function RunAsAdmin(Command: String): Boolean;
+var
+  Code: Integer;
+begin
+  Result := ShellExec('runas', ExpandConstant('{sys}\cmd.exe'), '/C "' + Command + '"', '', SW_HIDE,
+                      ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
+function SrsShortcut(): String;
+begin
+  Result := ExpandConstant('{commonprograms}\DCS-SRS Client.lnk');
+end;
+
+procedure ReplaceSrs();
+var
+  Away: String;
+begin
+  Away := SrsRoot() + '\' + ReplacedFolder;
+  RunAsAdmin('taskkill /F /IM SR-ClientRadio.exe & ping -n 3 127.0.0.1 >nul & ' +
+             'move "' + SrsRoot() + '\Client" "' + Away + '" && ' +
+             'if exist "' + SrsShortcut() + '" move "' + SrsShortcut() + '" "' + Away + '\"');
+  if not DirExists(Away) then
+    SuppressibleMsgBox('SRS est resté en place. La radio est installée à côté, tout va bien.',
+                       mbInformation, MB_OK, IDOK);
+end;
+
+procedure RestoreSrs();
+var
+  Away: String;
+begin
+  Away := SrsRoot() + '\' + ReplacedFolder;
+  if (SrsRoot() = '') or not DirExists(Away) or DirExists(SrsRoot() + '\Client') then Exit;
+
+  RunAsAdmin('move "' + Away + '" "' + SrsRoot() + '\Client" && ' +
+             'if exist "' + SrsRoot() + '\Client\DCS-SRS Client.lnk" move "' +
+             SrsRoot() + '\Client\DCS-SRS Client.lnk" "' + SrsShortcut() + '"');
+  if DirExists(Away) and not UninstallSilent() then
+    MsgBox('SRS n''a pas été remis en place. Il est gardé dans :' + #13#10 + Away, mbInformation, MB_OK);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('remplacer') then ReplaceSrs();
+end;
+
 { The program may be hidden near the clock: ask it to close, then insist }
 procedure CloseRadio();
 var
@@ -81,6 +149,8 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
+  if CurUninstallStep = usUninstall then RestoreSrs();
+
   if (CurUninstallStep = usPostUninstall) and not UninstallSilent() then
     if MsgBox('Effacer aussi tes réglages (touches, serveurs, profils) ?' + #13#10 + #13#10 +
               'Réponds Non si tu vas réinstaller la radio.',

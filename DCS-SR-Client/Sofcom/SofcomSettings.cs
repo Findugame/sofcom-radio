@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -44,6 +45,10 @@ public class SofcomServer : PropertyChangedBaseClass
 
 public class SofcomSettings
 {
+    // The address is public on purpose. The password is not: never write it here.
+    private const string HomeName = "Gardiens du Lys";
+    private const string HomeAddress = "srs.gardiensdulys.com";
+
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
     // Outside the program folder, so a new version keeps the server list and the profiles
@@ -71,11 +76,32 @@ public class SofcomSettings
             Logger.Error(ex, "Unable to read the SOFCOM settings");
         }
 
-        settings ??= new SofcomSettings { Servers = SofcomImport.FindServers() };
+        if (settings == null)
+        {
+            settings = new SofcomSettings { Servers = SofcomImport.FindServers() };
+            AddHomeServer(settings.Servers);
+            settings.Save();
+        }
+
         settings.Servers ??= new ObservableCollection<SofcomServer>();
-        if (settings.Servers.Count == 0) settings.Servers.Add(new SofcomServer { Name = "SOFCOM" });
+        if (settings.Servers.All(s => string.IsNullOrWhiteSpace(s.Address)))
+        {
+            settings.Servers.Clear();
+            AddHomeServer(settings.Servers);
+        }
+
         settings.SelectedServer = Math.Clamp(settings.SelectedServer, 0, settings.Servers.Count - 1);
         return settings;
+    }
+
+    /// <summary>The unit's server comes first, with the password if SRS already knew it.</summary>
+    private static void AddHomeServer(ObservableCollection<SofcomServer> servers)
+    {
+        var known = servers.FirstOrDefault(s =>
+            s.Address.Split(':')[0].Equals(HomeAddress, StringComparison.OrdinalIgnoreCase));
+
+        if (known == null) servers.Insert(0, new SofcomServer { Name = HomeName, Address = HomeAddress });
+        else servers.Move(servers.IndexOf(known), 0);
     }
 
     public void Save()
