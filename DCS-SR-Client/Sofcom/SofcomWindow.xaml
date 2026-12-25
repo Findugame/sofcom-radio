@@ -449,7 +449,7 @@
                                              MaxLength="8"
                                              Style="{StaticResource SfTextBox}"
                                              Text="{Binding Frequency}" />
-                                    <TextBlock Height="40"
+                                    <TextBlock Height="44"
                                                Margin="0,8,0,4"
                                                DockPanel.Dock="Top"
                                                FontSize="13"
