@@ -6,7 +6,7 @@ $srs = "C:\Program Files\DCS-SimpleRadio-Standalone\Client"; mkdir $srs -Force |
 $r = Get-Content ".\sofcom-build\awacs-radios.json" -Raw | ConvertFrom-Json; $r[1].name = "SUNRAY"; $r[1].freq = 242400000; $r | ConvertTo-Json | Set-Content "$srs\awacs-radios.json"
 $lnk = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\DCS-SRS Client.lnk"; "x" | Set-Content $lnk; "x" | Set-Content "$srs\SR-ClientRadio.exe"
 $avant = (Get-ChildItem $srs | Get-FileHash).Hash -join ""
-$inst = (Resolve-Path ".\install-build\SOFCOM-Radio-0.3.2-Installation.exe").Path
+$inst = (Resolve-Path ".\install-build\SOFCOM-Radio-0.4.0-Installation.exe").Path
 $o += "taille " + [int]((Get-Item $inst).Length / 1MB) + " Mo"
 $app = "$env:LOCALAPPDATA\Programs\SOFCOM Radio"
 function Inst { $p = Start-Process $inst "/VERYSILENT /SUPPRESSMSGBOXES /LOG=`"$env:TEMP\i.log`"" -PassThru; if (-not $p.WaitForExit(120000)) { "BLOQUE" } else { "installe " + $p.ExitCode } }
@@ -14,7 +14,7 @@ $o += Inst
 $o += "SRS range: " + (-not (Test-Path $srs)) + " " + (Test-Path "$srs-remplace-par-SOFCOM") + ", raccourci SRS enleve: " + (-not (Test-Path $lnk))
 $o += "fichiers " + ((Get-ChildItem $app).Name -join ", ")
 $dir = "$env:TEMP\cap"; mkdir $dir -Force | Out-Null; $env:SOFCOM_CAPTURE = $dir; Copy-Item ./essai-canaux.json $dir
-dotnet publish ./ServerCommandLine/ServerCommandLine.csproj -c Release -r win-x64 --self-contained -o ./srv | Select-Object -Last 2
+dotnet publish ./ServerCommandLine/ServerCommandLine.csproj -c Release -r win-x64 --self-contained -p:VersionPrefix=2.4.1.0 -o ./srv | Select-Object -Last 2
 "[General Settings]`nEXTERNAL_AWACS_MODE=true`n[External AWACS Mode Settings]`nEXTERNAL_AWACS_MODE_BLUE_PASSWORD=essai`nEXTERNAL_AWACS_MODE_RED_PASSWORD=essai2`n[Server Settings]`nSERVER_PORT=5002`nUPNP_ENABLED=false" | Set-Content ./srv/server.cfg
 Copy-Item ./srv/server.cfg "$PWD/srv/server-avant.txt"
 $srv = Start-Process "$PWD/srv/SRS-Server-Commandline.exe" "--cfg `"$PWD/srv/server.cfg`"" -WorkingDirectory "$PWD/srv" -PassThru -RedirectStandardOutput "$PWD/srv/o.txt" -RedirectStandardError "$PWD/srv/e.txt"; Start-Sleep 12; $o += "serveur lance " + (-not $srv.HasExited) + " " + $srv.ExitCode
