@@ -14,8 +14,12 @@ $o += Inst
 $o += "SRS range: " + (-not (Test-Path $srs)) + " " + (Test-Path "$srs-remplace-par-SOFCOM") + ", raccourci SRS enleve: " + (-not (Test-Path $lnk))
 $o += "fichiers " + ((Get-ChildItem $app).Name -join ", ")
 $dir = "$env:TEMP\cap"; mkdir $dir -Force | Out-Null; $env:SOFCOM_CAPTURE = $dir; Copy-Item ./essai-canaux.json $dir
+dotnet publish ./ServerCommandLine/ServerCommandLine.csproj -c Release -r win-x64 --self-contained -o ./srv | Select-Object -Last 2
+"[General Settings]`nEXTERNAL_AWACS_MODE=true`n[External AWACS Mode Settings]`nEXTERNAL_AWACS_MODE_BLUE_PASSWORD=essai`nEXTERNAL_AWACS_MODE_RED_PASSWORD=essai2`n[Server Settings]`nSERVER_PORT=5002`nUPNP_ENABLED=false" | Set-Content ./srv/server.cfg
+$srv = Start-Process "$PWD/srv/SRS-Server-Commandline.exe" -WorkingDirectory "$PWD/srv" -PassThru -RedirectStandardOutput "$PWD/srv/o.txt"; Start-Sleep 10; $o += "serveur lance " + (-not $srv.HasExited)
 $env:DOTNET_ROOT = ""; $p = Start-Process "$app\SOFCOM Radio.exe" -WorkingDirectory "C:\" -PassThru
-if (-not $p.WaitForExit(90000)) { $o += "radio BLOQUEE"; $p.Kill() } else { $o += "radio sortie " + $p.ExitCode }
+if (-not $p.WaitForExit(240000)) { $o += "radio BLOQUEE"; $p.Kill() } else { $o += "radio sortie " + $p.ExitCode }
+if (Test-Path "$app\clientlog.txt") { $o += (Get-Content "$app\clientlog.txt" | Select-String "Exception|Error|   at .*Sofcom" | Select-Object -First 40) -join "`n" }
 if (Test-Path "$dir\log.txt") { $o += Get-Content "$dir\log.txt" -Raw } elseif (Test-Path "$app\clientlog.txt") { $o += Get-Content "$app\clientlog.txt" -Raw }
 Remove-Item Env:SOFCOM_CAPTURE
 $p = Start-Process "$app\SOFCOM Radio.exe" -PassThru; Start-Sleep 12; $o += "ouverte normalement: " + (-not $p.HasExited)
