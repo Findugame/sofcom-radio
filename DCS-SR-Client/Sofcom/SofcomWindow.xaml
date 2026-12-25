@@ -1,0 +1,576 @@
+<Window x:Class="Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom.SofcomWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SOFCOM Radio"
+        Width="1020"
+        Height="720"
+        MinWidth="900"
+        MinHeight="620"
+        WindowStartupLocation="Manual"
+        WindowStyle="None"
+        Background="#0D0E0C"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="32"
+                      CornerRadius="0"
+                      GlassFrameThickness="0,0,0,1"
+                      ResizeBorderThickness="6"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SofcomTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Border BorderBrush="{StaticResource SfLine}" BorderThickness="1">
+        <Border.Style>
+            <Style TargetType="Border">
+                <Style.Triggers>
+                    <!--  A maximised window without a frame goes 7 pixels over the edges of the screen  -->
+                    <DataTrigger Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Maximized">
+                        <Setter Property="Margin" Value="7" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
+        <Grid TextElement.FontFamily="{StaticResource SfFont}"
+              TextElement.FontSize="15"
+              TextElement.Foreground="{StaticResource SfText}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="32" />
+                <RowDefinition />
+            </Grid.RowDefinitions>
+
+            <DockPanel Background="{StaticResource SfPanel}" LastChildFill="False">
+                <Button Click="Close_Click"
+                        Content="&#xE8BB;"
+                        DockPanel.Dock="Right"
+                        Style="{StaticResource SfChrome}"
+                        ToolTip="Fermer" />
+                <Button Click="Minimise_Click"
+                        Content="&#xE921;"
+                        DockPanel.Dock="Right"
+                        Style="{StaticResource SfChrome}"
+                        ToolTip="Mettre dans la barre des tâches" />
+            </DockPanel>
+
+            <!--  Connection, once everything is known  -->
+            <StackPanel Grid.Row="1"
+                        Width="420"
+                        VerticalAlignment="Center"
+                        Visibility="{Binding ShowQuick, Converter={StaticResource SfVisible}}">
+                <TextBlock FontFamily="{StaticResource SfFontStencil}" FontSize="36" Text="SOFCOM Radio" />
+                <Border Margin="0,18,0,18"
+                        Padding="18"
+                        Background="{StaticResource SfPanel}"
+                        BorderBrush="{StaticResource SfSand}"
+                        BorderThickness="2"
+                        CornerRadius="2">
+                    <StackPanel>
+                        <TextBlock Foreground="{StaticResource SfDim}" Text="Content de te revoir" />
+                        <TextBlock FontFamily="{StaticResource SfFontTitle}"
+                                   FontSize="34"
+                                   Text="{Binding Callsign, Mode=OneWay}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Margin="0,6,0,0" Text="{Binding SelectedServer.Name, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+                <Button Command="{Binding ConnectCommand}"
+                        Content="{Binding ConnectText}"
+                        FontSize="24"
+                        MinHeight="70"
+                        Style="{StaticResource SfPrimary}" />
+                <Button Margin="0,18,0,0"
+                        Command="{Binding ShowFormCommand}"
+                        Content="Changer de serveur, de callsign ou de micro"
+                        Style="{StaticResource SfButton}" />
+            </StackPanel>
+
+            <!--  Connection, full form  -->
+            <Grid Grid.Row="1" Visibility="{Binding ShowForm, Converter={StaticResource SfVisible}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="340" />
+                    <ColumnDefinition />
+                </Grid.ColumnDefinitions>
+                <Border Padding="28,20"
+                        Background="{StaticResource SfPanel}"
+                        BorderBrush="{StaticResource SfSand}"
+                        BorderThickness="0,0,2,0">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top"
+                                   FontFamily="{StaticResource SfFontStencil}"
+                                   FontSize="36"
+                                   Text="SOFCOM Radio" />
+                        <TextBlock Margin="0,8,0,14"
+                                   DockPanel.Dock="Top"
+                                   Foreground="{StaticResource SfDim}"
+                                   Text="Choisis ton serveur" />
+                        <Grid DockPanel.Dock="Bottom">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button Command="{Binding AddServerCommand}"
+                                    Content="Ajouter un serveur"
+                                    Style="{StaticResource SfButton}" />
+                            <Button Grid.Column="1"
+                                    Margin="8,0,0,0"
+                                    Command="{Binding RemoveServerCommand}"
+                                    Content="Enlever"
+                                    Style="{StaticResource SfButton}" />
+                        </Grid>
+                        <ListBox x:Name="ServerList"
+                                 Margin="0,0,0,14"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 ItemsSource="{Binding Settings.Servers}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 SelectedItem="{Binding SelectedServer, Mode=TwoWay}"
+                                 SelectionChanged="ServerList_SelectionChanged">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Margin" Value="0,0,0,10" />
+                                    <Setter Property="Cursor" Value="Hand" />
+                                    <Setter Property="FocusVisualStyle" Value="{StaticResource SfFocus}" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <Border x:Name="Box"
+                                                        Padding="16,12"
+                                                        Background="{StaticResource SfPanel}"
+                                                        BorderBrush="{StaticResource SfLine}"
+                                                        BorderThickness="2"
+                                                        CornerRadius="2">
+                                                    <StackPanel>
+                                                        <TextBlock FontFamily="{StaticResource SfFontTitle}"
+                                                                   FontSize="24"
+                                                                   Foreground="{StaticResource SfText}"
+                                                                   Text="{Binding Name}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Foreground="{StaticResource SfDim}"
+                                                                   Text="{Binding Address}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource SfSand}" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+
+                <StackPanel Grid.Column="1" Margin="44,0" VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource SfLabel}" Text="Ton callsign" />
+                    <TextBox MaxLength="30" Style="{StaticResource SfTextBox}" Text="{Binding Callsign, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="3*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SfLabel}" Text="Nom du serveur" />
+                            <TextBox MaxLength="30" Style="{StaticResource SfTextBox}" Text="{Binding SelectedServer.Name, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Style="{StaticResource SfLabel}" Text="Adresse, comme dans SRS" />
+                            <TextBox Style="{StaticResource SfTextBox}" Text="{Binding SelectedServer.Address, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Margin="0,14,0,6" Style="{StaticResource SfLabel}" Text="Mot de passe EAM du serveur" />
+                    <PasswordBox x:Name="Password"
+                                 PasswordChanged="Password_PasswordChanged"
+                                 Style="{StaticResource SfPassword}" />
+
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SfLabel}" Text="Micro" />
+                            <ComboBox IsEnabled="{Binding Srs.AudioSettingsEnabled}"
+                                      ItemsSource="{Binding Srs.AudioInput.InputAudioDevices}"
+                                      SelectedItem="{Binding Srs.AudioInput.SelectedAudioInput, Mode=TwoWay}"
+                                      Style="{StaticResource SfCombo}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Style="{StaticResource SfLabel}" Text="Écouteurs" />
+                            <ComboBox IsEnabled="{Binding Srs.AudioSettingsEnabled}"
+                                      ItemsSource="{Binding Srs.AudioOutput.OutputAudioDevices}"
+                                      SelectedItem="{Binding Srs.AudioOutput.SelectedAudioOutput, Mode=TwoWay}"
+                                      Style="{StaticResource SfCombo}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Margin="0,16,0,0"
+                            Padding="16,12"
+                            Background="{StaticResource SfPanel}"
+                            BorderBrush="{StaticResource SfLine}"
+                            BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="150" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,16,0">
+                                <DockPanel Margin="0,0,0,8">
+                                    <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource SfDim}" Text="{Binding MicAdvice}" />
+                                    <TextBlock FontFamily="{StaticResource SfFontBold}" Text="{Binding MicGainText, StringFormat='Micro, gain {0}'}" />
+                                </DockPanel>
+                                <ProgressBar Style="{StaticResource SfLevel}" Value="{Binding MicLevel, Mode=OneWay}" />
+                                <Slider Margin="0,6,0,0"
+                                        Maximum="20"
+                                        Minimum="-10"
+                                        AutomationProperties.Name="Gain du micro"
+                                        Style="{StaticResource SfSlider}"
+                                        Value="{Binding MicGainDb}" />
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Command="{Binding TestMicCommand}"
+                                    Content="{Binding TestMicText}"
+                                    Style="{StaticResource SfButton}" />
+                        </Grid>
+                    </Border>
+
+                    <CheckBox Margin="0,14,0,0"
+                              Content="Me connecter tout seul la prochaine fois"
+                              IsChecked="{Binding Settings.AutoConnect}"
+                              Style="{StaticResource SfCheck}" />
+
+                    <TextBlock Margin="0,10,0,0"
+                               FontFamily="{StaticResource SfFontBold}"
+                               Foreground="{StaticResource SfAlert}"
+                               Text="{Binding Error}"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasError, Converter={StaticResource SfVisible}}" />
+                    <Button Margin="0,14,0,0"
+                            Command="{Binding ConnectCommand}"
+                            Content="{Binding ConnectText}"
+                            IsDefault="{Binding ShowForm}"
+                            Style="{StaticResource SfPrimary}" />
+                </StackPanel>
+            </Grid>
+
+            <!--  The console  -->
+            <Grid Grid.Row="1" Visibility="{Binding IsOnline, Converter={StaticResource SfVisible}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Padding="18,6,18,12"
+                        Background="{StaticResource SfPanel}"
+                        BorderBrush="{StaticResource SfSand}"
+                        BorderThickness="0,0,0,2">
+                    <DockPanel LastChildFill="False">
+                        <TextBlock VerticalAlignment="Center"
+                                   FontFamily="{StaticResource SfFontStencil}"
+                                   FontSize="25"
+                                   Text="SOFCOM Radio" />
+                        <Ellipse Width="10"
+                                 Height="10"
+                                 Margin="14,0,8,0"
+                                 VerticalAlignment="Center">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{StaticResource SfAlert}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsVoiceReady}" Value="True">
+                                            <Setter Property="Fill" Value="{StaticResource SfSand}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock VerticalAlignment="Center" Foreground="{StaticResource SfDim}" Text="{Binding OnlineText}" />
+
+                        <Button Margin="8,0,0,0"
+                                Command="{Binding DisconnectCommand}"
+                                Content="Quitter"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource SfButton}" />
+                        <Button Margin="8,0,0,0"
+                                Click="Settings_Click"
+                                Content="Réglages"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource SfButton}" />
+                        <Button Margin="8,0,0,0"
+                                Click="Reduce_Click"
+                                Content="Réduire"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource SfButton}" />
+                        <Button x:Name="ProfileButton"
+                                MaxWidth="260"
+                                Margin="8,0,0,0"
+                                Click="Profile_Click"
+                                Content="{Binding ProfileText}"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource SfButton}" />
+                        <TextBlock Margin="0,0,6,0"
+                                   VerticalAlignment="Center"
+                                   DockPanel.Dock="Right"
+                                   Foreground="{StaticResource SfDim}"
+                                   Text="{Binding TalkCountText}" />
+
+                        <Popup x:Name="ProfileMenu"
+                               AllowsTransparency="True"
+                               PlacementTarget="{Binding ElementName=ProfileButton}"
+                               StaysOpen="False"
+                               VerticalOffset="4">
+                            <Border Width="320"
+                                    Padding="14"
+                                    Background="{StaticResource SfPanel}"
+                                    BorderBrush="{StaticResource SfSand}"
+                                    BorderThickness="1"
+                                    TextElement.FontFamily="{StaticResource SfFont}"
+                                    TextElement.FontSize="15"
+                                    TextElement.Foreground="{StaticResource SfText}">
+                                <StackPanel>
+                                    <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding Profiles}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Margin="0,0,0,6"
+                                                            HorizontalContentAlignment="Left"
+                                                            Click="ProfileChoice_Click"
+                                                            Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            Style="{StaticResource SfButton}">
+                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                    <TextBlock Margin="0,10,0,6" Style="{StaticResource SfLabel}" Text="Nom du profil utilisé" />
+                                    <TextBox IsReadOnly="{Binding IsLocked, Mode=OneWay}"
+                                             KeyDown="Field_KeyDown"
+                                             MaxLength="40"
+                                             Style="{StaticResource SfTextBox}"
+                                             Text="{Binding ProfileName}" />
+                                    <Button Margin="0,8,0,0"
+                                            Command="{Binding LockProfileCommand}"
+                                            Content="{Binding LockText}"
+                                            Style="{StaticResource SfButton}" />
+                                    <UniformGrid Margin="0,14,0,0" Columns="2">
+                                        <Button Margin="0,0,3,6"
+                                                Command="{Binding ImportProfileCommand}"
+                                                Content="Importer"
+                                                Style="{StaticResource SfButton}" />
+                                        <Button Margin="3,0,0,6"
+                                                Command="{Binding ExportProfileCommand}"
+                                                Content="Exporter"
+                                                Style="{StaticResource SfButton}" />
+                                        <Button Margin="0,0,3,0"
+                                                Command="{Binding DuplicateProfileCommand}"
+                                                Content="Copier"
+                                                Style="{StaticResource SfButton}" />
+                                        <Button Margin="3,0,0,0"
+                                                Command="{Binding DeleteProfileCommand}"
+                                                Content="Supprimer"
+                                                IsEnabled="{Binding IsUnlocked}"
+                                                Style="{StaticResource SfButton}" />
+                                    </UniformGrid>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </DockPanel>
+                </Border>
+
+                <ItemsControl Grid.Row="1"
+                              Margin="13,14,13,10"
+                              ItemsSource="{Binding Channels}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="10" Rows="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="3,0"
+                                    Padding="6,8,6,6"
+                                    Background="{StaticResource SfPanel}"
+                                    BorderThickness="2"
+                                    CornerRadius="2">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="BorderBrush" Value="{StaticResource SfLine}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsReceiving}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{StaticResource SfSand}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsTransmitting}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{StaticResource SfText}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <DockPanel>
+                                    <TextBox Height="32"
+                                             Padding="0"
+                                             HorizontalContentAlignment="Center"
+                                             AutomationProperties.Name="Nom du canal"
+                                             Background="Transparent"
+                                             DockPanel.Dock="Top"
+                                             FontFamily="{StaticResource SfFontTitle}"
+                                             FontSize="17"
+                                             IsReadOnly="{Binding DataContext.IsLocked, Mode=OneWay, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                             KeyDown="Field_KeyDown"
+                                             MaxLength="20"
+                                             Style="{StaticResource SfTextBox}"
+                                             Text="{Binding Name}" />
+                                    <TextBox Height="42"
+                                             Margin="0,6,0,0"
+                                             Padding="0"
+                                             HorizontalContentAlignment="Center"
+                                             AutomationProperties.Name="Fréquence"
+                                             DockPanel.Dock="Top"
+                                             FontSize="17"
+                                             IsReadOnly="{Binding DataContext.IsLocked, Mode=OneWay, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                             KeyDown="Field_KeyDown"
+                                             MaxLength="8"
+                                             Style="{StaticResource SfTextBox}"
+                                             Text="{Binding Frequency}" />
+                                    <TextBlock Height="40"
+                                               Margin="0,8,0,4"
+                                               DockPanel.Dock="Top"
+                                               FontSize="13"
+                                               Text="{Binding Status}"
+                                               TextAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"
+                                               TextWrapping="Wrap">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{StaticResource SfDim}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsReceiving}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource SfSand}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Button MinHeight="62"
+                                            Margin="0,6,0,0"
+                                            Command="{Binding ToggleTalkCommand}"
+                                            Content="{Binding TalkText}"
+                                            DockPanel.Dock="Bottom"
+                                            Style="{StaticResource SfTalk}" />
+                                    <Button Margin="0,6,0,0"
+                                            Padding="2,0"
+                                            Command="{Binding ToggleMuteCommand}"
+                                            Content="{Binding MuteText}"
+                                            DockPanel.Dock="Bottom"
+                                            FontSize="14">
+                                        <Button.Style>
+                                            <Style BasedOn="{StaticResource SfButton}" TargetType="Button">
+                                                <Setter Property="Background" Value="{StaticResource SfLine}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                                        <Setter Property="Background" Value="{StaticResource SfBack}" />
+                                                        <Setter Property="Foreground" Value="{StaticResource SfAlert}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                    <Button MinHeight="32"
+                                            Margin="0,8,0,0"
+                                            Padding="2,0"
+                                            Command="{Binding KeyCommand}"
+                                            DockPanel.Dock="Bottom"
+                                            FontSize="13"
+                                            Style="{StaticResource SfButton}"
+                                            ToolTip="Touche pour parler sur ce canal seulement">
+                                        <TextBlock Text="{Binding KeyText}" TextTrimming="CharacterEllipsis" />
+                                    </Button>
+                                    <Slider AutomationProperties.Name="Volume"
+                                            Style="{StaticResource SfVolume}"
+                                            Value="{Binding Volume}" />
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Grid.Row="1"
+                        Margin="0,0,0,18"
+                        Padding="18,12"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        Background="{StaticResource SfText}"
+                        CornerRadius="2"
+                        IsHitTestVisible="False"
+                        Visibility="{Binding HasNotice, Converter={StaticResource SfVisible}}">
+                    <TextBlock FontFamily="{StaticResource SfFontBold}" Foreground="{StaticResource SfInk}" Text="{Binding Notice}" />
+                </Border>
+
+                <Border Grid.Row="2"
+                        Padding="18,12"
+                        Background="{StaticResource SfPanel}"
+                        BorderBrush="{StaticResource SfLine}"
+                        BorderThickness="0,1,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="100" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center"
+                                   FontFamily="{StaticResource SfFontBold}"
+                                   Text="{Binding MicGainText, StringFormat='Micro, gain {0}'}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <ProgressBar Style="{StaticResource SfLevel}" Value="{Binding MicLevel, Mode=OneWay}" />
+                            <Slider Margin="0,4,0,0"
+                                    Maximum="20"
+                                    Minimum="-10"
+                                    AutomationProperties.Name="Gain du micro"
+                                    Style="{StaticResource SfSlider}"
+                                    Value="{Binding MicGainDb}" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2"
+                                   Margin="14,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource SfDim}"
+                                   Text="{Binding MicAdvice}" />
+                        <Button Grid.Column="3"
+                                Command="{Binding TalkKeyCommand}"
+                                Content="{Binding TalkKeyText}">
+                            <Button.Style>
+                                <Style BasedOn="{StaticResource SfButton}" TargetType="Button">
+                                    <Setter Property="Background" Value="{StaticResource SfSand}" />
+                                    <Setter Property="Foreground" Value="{StaticResource SfInk}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasTalkKey}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource SfBack}" />
+                                            <Setter Property="Foreground" Value="{StaticResource SfText}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

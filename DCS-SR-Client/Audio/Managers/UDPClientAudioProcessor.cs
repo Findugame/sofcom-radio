@@ -6,6 +6,7 @@ using System.Threading;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Network.DCS.Models.DCSState;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Network.Models;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Singletons;
+using Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Utils;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Audio.Models;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Audio.Utility;
@@ -197,6 +198,15 @@ public class UDPClientAudioProcessor : IDisposable
 
         //Currently transmitting - PTT must be true - figure out if we can hear on those radios
 
+        if (_clientStateSingleton.ExternalAWACSModeConnected)
+        {
+            for (var i = 1; i <= SofcomTalk.ChannelCount; i++)
+                if ((SofcomTalk.Pressed & (1 << i)) != 0)
+                    transmitting.Add(i);
+
+            return transmitting;
+        }
+
         var currentRadio =
             _clientStateSingleton.DcsPlayerRadioInfo.radios[_clientStateSingleton.DcsPlayerRadioInfo.selected];
 
@@ -259,6 +269,10 @@ public class UDPClientAudioProcessor : IDisposable
             //inhibit for up to 5 seconds since the last message from VAICOM
             if (time.TotalSeconds < 5) return new List<DCSRadio>();
         }
+
+        // SOFCOM: without DCS, the channels come from the console
+        if (_clientStateSingleton.ExternalAWACSModeConnected)
+            return SofcomTalk.GetTransmittingRadios(_clientStateSingleton.DcsPlayerRadioInfo.radios, out sendingOn);
 
         var radioInfo = _clientStateSingleton.DcsPlayerRadioInfo;
         //If its a hot intercom and thats not the currently selected radio
@@ -765,6 +779,13 @@ public class UDPClientAudioProcessor : IDisposable
 
     private void PTTHandler(List<InputBindState> pressed)
     {
+        if (_clientStateSingleton.ExternalAWACSModeConnected)
+        {
+            _intercomPtt = false;
+            _ptt = SofcomTalk.UpdateKeys(pressed);
+            return;
+        }
+
         var radios = _clientStateSingleton.DcsPlayerRadioInfo;
 
         var radioSwitchPtt =
@@ -889,6 +910,7 @@ public class UDPClientAudioProcessor : IDisposable
         {
             _stopFlag?.Cancel();
             _clientStateSingleton.RadioSendingState.IsSending = false;
+            SofcomTalk.Release();
             //TODO fix this
             // _udpCommandListener?.Stop();
             // _udpCommandListener = null;

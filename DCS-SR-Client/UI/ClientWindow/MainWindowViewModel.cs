@@ -166,6 +166,11 @@ public class MainWindowViewModel : PropertyChangedBaseClass, IHandle<TCPClientSt
 
     public bool IsVoIPConnected { get; set; }
 
+    /// <summary>True once the radio sync is listening, so the EAM answer of the server cannot be missed.</summary>
+    public bool IsRadioReady { get; private set; }
+
+    public bool IsPreviewing => _audioPreview is { IsPreviewing: true };
+
     public DelegateCommand TrayIconQuitCommand { get; set; }
 
     public DelegateCommand TrayIconCommand { get; set; }
@@ -448,6 +453,7 @@ public class MainWindowViewModel : PropertyChangedBaseClass, IHandle<TCPClientSt
 
                 _dcsManager = new DCSRadioSyncManager(ClientStateSingleton.Instance.ShortGUID);
                 _dcsManager.Start();
+                IsRadioReady = true;
             }
             else
             {
@@ -606,6 +612,7 @@ public class MainWindowViewModel : PropertyChangedBaseClass, IHandle<TCPClientSt
         }
 
 
+        IsRadioReady = false;
         _dcsManager?.Stop();
         _dcsManager = null;
 

@@ -62,7 +62,7 @@ public partial class App : Application
         catch { /* ignored */ }
 
 
-        SentrySdk.Init("https://1b22a96cbcc34ee4b9db85c7fa3fe4e3@o414743.ingest.sentry.io/5304752");
+        // SOFCOM: no crash reports, they would go to the author of the original SRS
         AppDomain.CurrentDomain.UnhandledException += UnhandledExceptionHandler;
 
         var location = AppDomain.CurrentDomain.BaseDirectory;

@@ -12,6 +12,7 @@ using Caliburn.Micro;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Network.DCS.Models;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Network.DCS.Models.DCSState;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Singletons;
+using Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Utils;
 using Ciribob.DCS.SimpleRadio.Standalone.Common;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Models.EventMessages;
@@ -625,8 +626,7 @@ public class DCSRadioSyncHandler : IHandle<EAMConnectedMessage>, IHandle<EAMDisc
     private void StartExternalAWACSModeLoop(int coalition)
     {
         _stopExternalAWACSMode = false;
-
-    
+        _awacsRadios = null;
 
         if (_globalSettings.ProfileSettingsStore.GetClientSettingBool(ProfileSettingsKeys
                 .AllowServerEAMRadioPreset))
@@ -634,33 +634,8 @@ public class DCSRadioSyncHandler : IHandle<EAMConnectedMessage>, IHandle<EAMDisc
             _awacsRadios = processServerCustomEAMRadio(_serverSettings.CustomEAMRadios);
         }
         
-        if (_awacsRadios == null)
-            _awacsRadios = processClientCustomEAMRadio(AWACS_RADIOS_CUSTOM_FILE);
-
-        if (_awacsRadios == null)
-        {
-            _awacsRadios = processClientCustomEAMRadio(AWACS_RADIOS_FILE);
-        }
-
-        if (_awacsRadios == null)
-        {
-            Logger.Warn("Failed to load AWACS radio file from server, default or custom one");
-
-            _awacsRadios = new DCSRadio[Constants.MAX_RADIOS];
-            for (var i = 0; i < Constants.MAX_RADIOS; i++)
-                _awacsRadios[i] = new DCSRadio
-                {
-                    freq = 1,
-                    freqMin = 1,
-                    freqMax = 1,
-                    secFreq = 0,
-                    modulation = Modulation.DISABLED,
-                    name = "No Radio",
-                    freqMode = DCSRadio.FreqMode.COCKPIT,
-                    encMode = DCSRadio.EncryptionMode.NO_ENCRYPTION,
-                    volMode = DCSRadio.VolumeMode.COCKPIT
-                };
-        }
+        // SOFCOM: the channels come from the server if it sends some, otherwise from the current profile
+        _awacsRadios = SofcomProfiles.Instance.GetRadiosForConnection(_awacsRadios);
 
         // Force an immediate update of radio information
         _clientStateSingleton.LastSent = 0;

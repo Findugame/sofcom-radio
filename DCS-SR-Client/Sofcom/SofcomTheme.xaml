@@ -1,0 +1,436 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  Every style has a key, so nothing here changes the original SRS windows  -->
+
+    <SolidColorBrush x:Key="SfBack" Color="#0D0E0C" />
+    <SolidColorBrush x:Key="SfPanel" Color="#171915" />
+    <SolidColorBrush x:Key="SfLine" Color="#3B3E33" />
+    <SolidColorBrush x:Key="SfText" Color="#EBE9DF" />
+    <SolidColorBrush x:Key="SfDim" Color="#ABAB9B" />
+    <SolidColorBrush x:Key="SfSand" Color="#CBBF95" />
+    <SolidColorBrush x:Key="SfInk" Color="#14150F" />
+    <SolidColorBrush x:Key="SfAlert" Color="#E2603F" />
+
+    <FontFamily x:Key="SfFont">pack://application:,,,/Sofcom/Fonts/#Sofcom Texte, Segoe UI</FontFamily>
+    <FontFamily x:Key="SfFontBold">pack://application:,,,/Sofcom/Fonts/#Sofcom Texte Gras, Segoe UI Semibold</FontFamily>
+    <FontFamily x:Key="SfFontTitle">pack://application:,,,/Sofcom/Fonts/#Sofcom Titre, Segoe UI Semibold</FontFamily>
+    <FontFamily x:Key="SfFontStencil">pack://application:,,,/Sofcom/Fonts/#Sofcom Stencil, Segoe UI Semibold</FontFamily>
+
+    <BooleanToVisibilityConverter x:Key="SfVisible" />
+
+    <Style x:Key="SfFocus">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-3" Stroke="#EBE9DF" StrokeThickness="2" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SfLabel" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{StaticResource SfDim}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+
+    <Style x:Key="SfButton" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource SfBack}" />
+        <Setter Property="Foreground" Value="{StaticResource SfText}" />
+        <Setter Property="BorderBrush" Value="{StaticResource SfLine}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontFamily" Value="{StaticResource SfFontBold}" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SfFocus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Box"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="2">
+                        <ContentPresenter Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource SfText}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Box" Property="Opacity" Value="0.75" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Box" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SfPrimary" BasedOn="{StaticResource SfButton}" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource SfSand}" />
+        <Setter Property="Foreground" Value="{StaticResource SfInk}" />
+        <Setter Property="BorderBrush" Value="{StaticResource SfSand}" />
+        <Setter Property="FontSize" Value="21" />
+        <Setter Property="MinHeight" Value="58" />
+    </Style>
+
+    <Style x:Key="SfChrome" BasedOn="{StaticResource SfButton}" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Width" Value="44" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource SfLine}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="SfInput" TargetType="Control">
+        <Setter Property="Background" Value="{StaticResource SfBack}" />
+        <Setter Property="Foreground" Value="{StaticResource SfText}" />
+        <Setter Property="BorderBrush" Value="{StaticResource SfLine}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontFamily" Value="{StaticResource SfFontBold}" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="Height" Value="46" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    </Style>
+
+    <Style x:Key="SfTextBox" BasedOn="{StaticResource SfInput}" TargetType="TextBox">
+        <Setter Property="CaretBrush" Value="{StaticResource SfText}" />
+        <Setter Property="SelectionBrush" Value="{StaticResource SfSand}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Box"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="2">
+                        <ScrollViewer x:Name="PART_ContentHost"
+                                      Margin="{TemplateBinding Padding}"
+                                      VerticalAlignment="Center"
+                                      Focusable="False"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Hidden" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsReadOnly" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="Transparent" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource SfText}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SfPassword" BasedOn="{StaticResource SfInput}" TargetType="PasswordBox">
+        <Setter Property="CaretBrush" Value="{StaticResource SfText}" />
+        <Setter Property="SelectionBrush" Value="{StaticResource SfSand}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PasswordBox">
+                    <Border x:Name="Box"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="2">
+                        <ScrollViewer x:Name="PART_ContentHost"
+                                      Margin="{TemplateBinding Padding}"
+                                      VerticalAlignment="Center"
+                                      Focusable="False"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Hidden" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource SfText}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SfComboItem" TargetType="ComboBoxItem">
+        <Setter Property="Foreground" Value="{StaticResource SfText}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBoxItem">
+                    <Border x:Name="Box" Padding="12,9" Background="Transparent">
+                        <ContentPresenter />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource SfLine}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource SfSand}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SfCombo" BasedOn="{StaticResource SfInput}" TargetType="ComboBox">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource SfComboItem}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBox">
+                    <Grid>
+                        <ToggleButton ClickMode="Press"
+                                      Focusable="False"
+                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border Background="{StaticResource SfBack}"
+                                            BorderBrush="{StaticResource SfLine}"
+                                            BorderThickness="1"
+                                            CornerRadius="2">
+                                        <Path Margin="0,0,14,0"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Center"
+                                              Data="M0,0 L5,5 L10,0"
+                                              Stroke="{StaticResource SfDim}"
+                                              StrokeThickness="2" />
+                                    </Border>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <ContentPresenter Margin="12,0,34,0"
+                                          VerticalAlignment="Center"
+                                          Content="{TemplateBinding SelectionBoxItem}"
+                                          IsHitTestVisible="False" />
+                        <Popup x:Name="PART_Popup"
+                               AllowsTransparency="True"
+                               IsOpen="{TemplateBinding IsDropDownOpen}"
+                               Placement="Bottom">
+                            <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                    MaxHeight="300"
+                                    Background="{StaticResource SfPanel}"
+                                    BorderBrush="{StaticResource SfLine}"
+                                    BorderThickness="1">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter />
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.55" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SfCheck" TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{StaticResource SfText}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SfFocus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <StackPanel Background="Transparent" Orientation="Horizontal">
+                        <Border x:Name="Box"
+                                Width="20"
+                                Height="20"
+                                VerticalAlignment="Center"
+                                Background="{StaticResource SfBack}"
+                                BorderBrush="{StaticResource SfDim}"
+                                BorderThickness="1"
+                                CornerRadius="2">
+                            <Path x:Name="Mark"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Data="M0,5 L4,9 L11,0"
+                                  Stroke="{StaticResource SfInk}"
+                                  StrokeThickness="2.5"
+                                  Visibility="Collapsed" />
+                        </Border>
+                        <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource SfSand}" />
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource SfSand}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--  Sliders: the part already filled is sand coloured  -->
+    <Style x:Key="SfTrackFull" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Grid Background="Transparent">
+                        <Border Background="{TemplateBinding Background}"
+                                Width="{TemplateBinding Width}"
+                                Height="{TemplateBinding Height}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SfThumb" TargetType="Thumb">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Border Background="{StaticResource SfText}" CornerRadius="2" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SfSlider" TargetType="Slider">
+        <Setter Property="IsMoveToPointEnabled" Value="True" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SfFocus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid Background="Transparent">
+                        <Border Height="6" VerticalAlignment="Center" Background="{StaticResource SfLine}" />
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Background="Transparent"
+                                              Command="Slider.DecreaseLarge"
+                                              Style="{StaticResource SfTrackFull}" />
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="12" Height="22" Style="{StaticResource SfThumb}" />
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Background="Transparent"
+                                              Command="Slider.IncreaseLarge"
+                                              Style="{StaticResource SfTrackFull}" />
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SfVolume" TargetType="Slider">
+        <Setter Property="Orientation" Value="Vertical" />
+        <Setter Property="IsMoveToPointEnabled" Value="True" />
+        <Setter Property="Maximum" Value="100" />
+        <Setter Property="LargeChange" Value="10" />
+        <Setter Property="SmallChange" Value="5" />
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SfFocus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid Background="Transparent">
+                        <Border Width="8" HorizontalAlignment="Center" Background="{StaticResource SfLine}" />
+                        <Track x:Name="PART_Track" IsDirectionReversed="False">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Width="Auto"
+                                              Command="Slider.DecreaseLarge"
+                                              Focusable="False"
+                                              IsTabStop="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Grid Background="Transparent">
+                                                <Border Width="8" Background="{StaticResource SfSand}" />
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="30" Height="12" Style="{StaticResource SfThumb}" />
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Background="Transparent"
+                                              Command="Slider.IncreaseLarge"
+                                              Style="{StaticResource SfTrackFull}" />
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SfLevel" TargetType="ProgressBar">
+        <Setter Property="Maximum" Value="100" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Foreground" Value="{StaticResource SfSand}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Border Background="{StaticResource SfBack}"
+                            BorderBrush="{StaticResource SfLine}"
+                            BorderThickness="1">
+                        <Grid x:Name="PART_Track">
+                            <Rectangle x:Name="PART_Indicator"
+                                       HorizontalAlignment="Left"
+                                       Fill="{TemplateBinding Foreground}" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsMicTooLoud}" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource SfAlert}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!--  "Parler" button, shared by the console and the small window  -->
+    <Style x:Key="SfTalk" BasedOn="{StaticResource SfButton}" TargetType="Button">
+        <Setter Property="BorderBrush" Value="{StaticResource SfSand}" />
+        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="IsEnabled" Value="{Binding IsUsed}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsArmed}" Value="True">
+                <Setter Property="Background" Value="{StaticResource SfSand}" />
+                <Setter Property="Foreground" Value="{StaticResource SfInk}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsTransmitting}" Value="True">
+                <Setter Property="Background" Value="{StaticResource SfText}" />
+                <Setter Property="BorderBrush" Value="{StaticResource SfText}" />
+                <Setter Property="Foreground" Value="{StaticResource SfInk}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

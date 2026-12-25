@@ -1,0 +1,134 @@
+<Window x:Class="Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom.SofcomOverlay"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="SOFCOM Radio, réduit"
+        Width="330"
+        SizeToContent="Height"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        SnapsToDevicePixels="True"
+        Topmost="True"
+        UseLayoutRounding="True"
+        WindowStartupLocation="Manual"
+        WindowStyle="None">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SofcomTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Border Background="{StaticResource SfBack}"
+            BorderBrush="{StaticResource SfLine}"
+            BorderThickness="1"
+            TextElement.FontFamily="{StaticResource SfFont}"
+            TextElement.FontSize="15"
+            TextElement.Foreground="{StaticResource SfText}">
+        <StackPanel>
+            <Border Padding="12,6"
+                    Background="{StaticResource SfPanel}"
+                    BorderBrush="{StaticResource SfSand}"
+                    BorderThickness="0,0,0,2"
+                    Cursor="SizeAll"
+                    MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <DockPanel>
+                    <Button MinHeight="32"
+                            Click="Enlarge_Click"
+                            Content="Agrandir"
+                            DockPanel.Dock="Right"
+                            FontSize="13"
+                            Style="{StaticResource SfButton}" />
+                    <TextBlock VerticalAlignment="Center"
+                               FontFamily="{StaticResource SfFontStencil}"
+                               FontSize="18"
+                               Text="SOFCOM Radio" />
+                </DockPanel>
+            </Border>
+
+            <ItemsControl Margin="6,6,6,0" ItemsSource="{Binding Channels}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border x:Name="Row"
+                                Margin="0,0,0,4"
+                                Padding="8,3,4,3"
+                                Background="{StaticResource SfPanel}"
+                                BorderBrush="{StaticResource SfLine}"
+                                BorderThickness="2"
+                                CornerRadius="2">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="66" />
+                                    <ColumnDefinition Width="82" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="ChannelName"
+                                           VerticalAlignment="Center"
+                                           FontFamily="{StaticResource SfFontTitle}"
+                                           FontSize="17"
+                                           Text="{Binding ShortName}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="ChannelFrequency"
+                                           Grid.Column="1"
+                                           VerticalAlignment="Center"
+                                           Foreground="{StaticResource SfDim}"
+                                           Text="{Binding Frequency, Mode=OneWay}" />
+                                <TextBlock x:Name="Talker"
+                                           Grid.ColumnSpan="2"
+                                           Margin="0,0,6,0"
+                                           VerticalAlignment="Center"
+                                           FontFamily="{StaticResource SfFontBold}"
+                                           Foreground="{StaticResource SfInk}"
+                                           TextTrimming="CharacterEllipsis"
+                                           Visibility="Collapsed">
+                                    <Run Text="{Binding ShortName, Mode=OneWay}" /><Run Text=" : " /><Run Text="{Binding Status, Mode=OneWay}" />
+                                </TextBlock>
+                                <Button Grid.Column="2"
+                                        MinHeight="30"
+                                        Command="{Binding ToggleTalkCommand}"
+                                        Content="{Binding TalkText}"
+                                        FontSize="13"
+                                        Style="{StaticResource SfTalk}" />
+                            </Grid>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsUsed}" Value="False">
+                                <Setter TargetName="Row" Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                <Setter TargetName="ChannelName" Property="Foreground" Value="{StaticResource SfDim}" />
+                                <Setter TargetName="ChannelFrequency" Property="Text" Value="Coupé" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsReceiving}" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{StaticResource SfSand}" />
+                                <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource SfSand}" />
+                                <Setter TargetName="ChannelName" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="ChannelFrequency" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="Talker" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsTransmitting}" Value="True">
+                                <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource SfText}" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <DockPanel Margin="12,4,12,8">
+                <TextBlock Margin="0,0,10,0"
+                           VerticalAlignment="Center"
+                           FontSize="13"
+                           Foreground="{StaticResource SfDim}"
+                           Text="Opacité" />
+                <Slider x:Name="OpacitySlider"
+                        AutomationProperties.Name="Opacité"
+                        Maximum="1"
+                        Minimum="0.25"
+                        Style="{StaticResource SfSlider}"
+                        ValueChanged="OpacitySlider_ValueChanged" />
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</Window>

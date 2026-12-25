@@ -1,0 +1,159 @@
+using System;
+using System.Globalization;
+using System.Windows.Input;
+using Ciribob.DCS.SimpleRadio.Standalone.Client.Singletons;
+using Ciribob.DCS.SimpleRadio.Standalone.Client.Utils;
+using Ciribob.DCS.SimpleRadio.Standalone.Common.Helpers;
+
+namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
+
+/// <summary>One of the ten channels, shown in the console and in the small window.</summary>
+public class SofcomChannelViewModel : PropertyChangedBaseClass
+{
+    private readonly SofcomViewModel _parent;
+    private double _volume = 100;
+
+    public SofcomChannelViewModel(int number, SofcomViewModel parent)
+    {
+        Number = number;
+        _parent = parent;
+
+        ToggleTalkCommand = new DelegateCommand(ToggleTalk);
+        ToggleMuteCommand = new DelegateCommand(ToggleMute);
+        KeyCommand = new DelegateCommand(CaptureKey);
+        ReloadKey();
+    }
+
+    public int Number { get; }
+
+    public ICommand ToggleTalkCommand { get; }
+    public ICommand ToggleMuteCommand { get; }
+    public ICommand KeyCommand { get; }
+
+    public bool IsUsed { get; private set; }
+    public bool IsArmed { get; private set; }
+    public bool IsMuted { get; private set; }
+    public bool IsTransmitting { get; private set; }
+    public bool IsReceiving { get; private set; }
+    public string Status { get; private set; } = "";
+    public string KeyText { get; private set; }
+
+    public string TalkText => IsTransmitting ? "Tu parles" : IsArmed ? "Je parle" : "Parler";
+    public string MuteText => IsMuted ? "Coupé" : "J'écoute";
+
+    private SofcomChannel Channel => SofcomProfiles.Instance.Current.Channels[Number - 1];
+
+    public string Name
+    {
+        get => Channel.Name;
+        set
+        {
+            var name = (value ?? "").Trim();
+            SofcomProfiles.Instance.SetName(Number, name.Length > 20 ? name[..20] : name);
+            NotifyPropertyChanged(nameof(Name));
+            NotifyPropertyChanged(nameof(ShortName));
+        }
+    }
+
+    public string ShortName => string.IsNullOrEmpty(Name) ? $"Canal {Number}" : Name;
+
+    public string Frequency
+    {
+        get => Channel.Frequency == 0 ? "" : Channel.Frequency.ToString("0.000", CultureInfo.InvariantCulture);
+        set
+        {
+            var text = (value ?? "").Trim().Replace(',', '.');
+
+            if (text.Length == 0)
+                SofcomProfiles.Instance.SetFrequency(Number, 0);
+            else if (double.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture,
+                         out var frequency) && SofcomProfiles.IsValid(frequency))
+                SofcomProfiles.Instance.SetFrequency(Number, Math.Round(frequency, 3));
+            else
+                _parent.ShowNotice(
+                    $"Fréquence refusée : tape un nombre de {SofcomProfiles.MinFrequency} à {SofcomProfiles.MaxFrequency}.");
+
+            NotifyPropertyChanged(nameof(Frequency));
+            Refresh();
+        }
+    }
+
+    public double Volume
+    {
+        get => _volume;
+        set
+        {
+            _volume = value;
+            if (value > 0) IsMuted = false;
+            NotifyPropertyChanged(nameof(Volume));
+            PushVolume();
+        }
+    }
+
+    public void ReloadProfile()
+    {
+        NotifyPropertyChanged(nameof(Name));
+        NotifyPropertyChanged(nameof(ShortName));
+        NotifyPropertyChanged(nameof(Frequency));
+        Refresh();
+    }
+
+    public void ReloadKey()
+    {
+        KeyText = SofcomKeys.Describe(SofcomKeys.ForChannel(Number)) ?? "Touche";
+    }
+
+    /// <summary>SRS starts every connection at full volume.</summary>
+    public void PushVolume()
+    {
+        RadioHelper.SetRadioVolume(IsMuted ? 0 : (float)(_volume / 100), Number);
+    }
+
+    public void Refresh()
+    {
+        var state = ClientStateSingleton.Instance;
+
+        IsUsed = Channel.Frequency != 0;
+        if (!IsUsed && SofcomTalk.IsArmed(Number)) SofcomTalk.SetArmed(Number, false);
+
+        IsArmed = SofcomTalk.IsArmed(Number);
+        IsTransmitting = IsUsed && state.RadioSendingState.IsSending && (SofcomTalk.Pressed & (1 << Number)) != 0;
+
+        var receiving = state.RadioReceivingState[Number];
+        IsReceiving = IsUsed && receiving is { IsReceiving: true };
+
+        if (IsReceiving)
+            Status = string.IsNullOrWhiteSpace(receiving.SentBy) ? "Quelqu'un parle" : receiving.SentBy;
+        else if (!IsUsed)
+            Status = "Vide";
+        else if (IsMuted)
+            Status = "Coupé";
+        else
+            Status = "";
+    }
+
+    private void ToggleTalk()
+    {
+        if (!IsUsed) return;
+
+        if (!SofcomTalk.SetArmed(Number, !IsArmed))
+            _parent.ShowNotice($"Tu peux parler sur {SofcomTalk.MaxChannels} canaux à la fois, pas plus.");
+
+        Refresh();
+    }
+
+    private void ToggleMute()
+    {
+        IsMuted = !IsMuted;
+        PushVolume();
+        Refresh();
+    }
+
+    private void CaptureKey()
+    {
+        if (SofcomKeys.IsCapturing) return;
+        KeyText = "Appuie…";
+        _parent.ShowNotice("Appuie sur la touche ou le bouton voulu. Échap pour ne rien mettre.");
+        SofcomKeys.Capture(SofcomKeys.ForChannel(Number), ReloadKey);
+    }
+}

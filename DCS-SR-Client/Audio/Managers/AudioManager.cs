@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Caliburn.Micro;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Audio.Utility;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Singletons;
+using Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 using Ciribob.DCS.SimpleRadio.Standalone.Common;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Audio.Models;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Audio.Opus.Core;
@@ -338,6 +339,7 @@ public class AudioManager : IHandle<SRClientUpdateMessage>
 
                     //process with Speex
                     _speex.Process(new ArraySegment<short>(_pcmShort));
+                    MicGain.Apply(_pcmShort);
 
                     //convert to dB
                     MicMax = (float)VolumeConversionHelper.CalculateRMS(_pcmShort);

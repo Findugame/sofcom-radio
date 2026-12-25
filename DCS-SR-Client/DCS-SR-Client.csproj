@@ -469,6 +469,7 @@
     </ItemGroup>
     <ItemGroup>
         <Resource Include="audio-headset.ico" />
+        <Resource Include="Sofcom\Fonts\*.ttf" />
     </ItemGroup>
     <ItemGroup>
         <Resource Include="status-disconnected-game.png" />

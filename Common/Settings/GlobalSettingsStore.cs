@@ -359,7 +359,7 @@ public class GlobalSettingsStore
         { GlobalSettingsKeys.LastPresetsFolder.ToString(), string.Empty },
         
         { GlobalSettingsKeys.DISEntityID.ToString(), "-1" },
-        { GlobalSettingsKeys.DarkMode.ToString(), "false" }
+        { GlobalSettingsKeys.DarkMode.ToString(), "true" }
     };
 
     private readonly Logger Logger = LogManager.GetCurrentClassLogger();

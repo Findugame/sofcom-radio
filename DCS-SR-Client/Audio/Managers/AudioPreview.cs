@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Audio.Utility;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Singletons;
+using Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 using Ciribob.DCS.SimpleRadio.Standalone.Common;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Audio.Opus.Core;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Audio.Providers;
@@ -44,8 +45,6 @@ internal class AudioPreview
     private SRSWasapiOut _waveOut;
 
     private bool windowsN;
-
-    public float MicBoost { get; set; } = 1.0f;
 
     public bool IsPreviewing => _waveOut != null;
 
@@ -283,6 +282,7 @@ internal class AudioPreview
                 {
                     //process with Speex
                     _speex.Process(new ArraySegment<short>(pcmShort));
+                    MicGain.Apply(pcmShort);
 
                     var rms = VolumeConversionHelper.CalculateRMS(pcmShort);
 
