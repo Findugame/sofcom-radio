@@ -455,12 +455,38 @@
                 <Setter Property="Foreground" Value="{StaticResource SfInk}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding IsTransmitting}" Value="True">
-                <Setter Property="Background" Value="{StaticResource SfText}" />
-                <Setter Property="BorderBrush" Value="{StaticResource SfText}" />
+                <Setter Property="Background" Value="{StaticResource SfAlert}" />
+                <Setter Property="BorderBrush" Value="{StaticResource SfAlert}" />
                 <Setter Property="Foreground" Value="{StaticResource SfInk}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
+
+    <!--  Icon and word of the talk and listen buttons. The data is a SofcomChannelViewModel  -->
+    <Style x:Key="SfIcon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <DataTemplate x:Key="SfTalkBig">
+        <StackPanel>
+            <TextBlock FontSize="18" Style="{StaticResource SfIcon}" Text="{Binding TalkIcon}" />
+            <TextBlock Margin="0,3,0,0" HorizontalAlignment="Center" Text="{Binding TalkText}" />
+        </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="SfTalkSmall">
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource SfIcon}" Text="{Binding TalkIcon}" />
+            <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Text="{Binding TalkText}" />
+        </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="SfListen">
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Style="{StaticResource SfIcon}" Text="{Binding MuteIcon}" />
+            <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Text="{Binding MuteText}" />
+        </StackPanel>
+    </DataTemplate>
 
     <Style x:Key="SfScrollBar" TargetType="ScrollBar">
         <Setter Property="Width" Value="12" />

@@ -44,8 +44,18 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     public string KeyText { get; private set; }
     public string KeyLabel { get; private set; }
 
-    public string TalkText => IsTransmitting ? "Tu parles" : IsArmed ? "Je parle" : "Parler";
-    public string MuteText => IsMuted ? "Coupé" : "J'écoute";
+    public string TalkText => IsTransmitting ? "HOT MIC" : IsArmed ? "ARMED" : "SAFE";
+    public string MuteText => IsMuted ? "SILENT" : "LISTEN";
+
+    // Segoe MDL2 Assets, a font that comes with Windows: tower, microphone, crossed microphone, crossed speaker, headphones
+    public string TalkIcon => IsTransmitting ? "\uEC05" : IsArmed ? "\uE720" : "\uEC54";
+    public string MuteIcon => IsMuted ? "\uE74F" : "\uE7F6";
+
+    public string TalkHelp => IsTransmitting ? "Ta voix part sur ce canal."
+        : IsArmed ? "Ta touche parle sur ce canal. Clique pour ne plus y parler."
+        : "Clique pour parler sur ce canal avec ta touche.";
+
+    public string MuteHelp => IsMuted ? "Canal coupé. Clique pour l'écouter." : "Tu écoutes ce canal. Clique pour le couper.";
 
     private SofcomChannel Channel => SofcomProfiles.Instance.Current.Channels[Number - 1];
 
@@ -182,7 +192,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         else if (!IsUsed)
             Status = "Vide";
         else if (IsMuted)
-            Status = "Coupé";
+            Status = "SILENT";
         else
             Status = "";
     }
