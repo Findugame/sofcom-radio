@@ -49,6 +49,13 @@ public static class SofcomCapture
     {
         try
         {
+            if (Environment.GetEnvironmentVariable("SOFCOM_MAJ") != null)
+            {
+                vm.Update.Start(); for (var t = 0; t < 60 && !vm.Update.IsReady; t++) await Task.Delay(250);
+                vm.SelectedServer.Address = "radio.exemple"; await Shot(w, "8-maj");
+                vm.ShowSettingsCommand.Execute(null); await Task.Delay(300); Find<System.Windows.Controls.TabControl>(w).SelectedIndex = 3; await Shot(w, "9-maj");
+                typeof(SofcomWindow).GetMethod("Update_Click", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(w, new object[] { w, null }); return;
+            }
             ((DispatcherTimer)typeof(SofcomViewModel).GetField("_timer", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(vm)!).Stop();
             var P = SofcomProfiles.Instance;
             ((DispatcherTimer)typeof(SofcomViewModel).GetField("_timer", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(vm)!).Start();
