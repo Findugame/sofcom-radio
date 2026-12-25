@@ -14,11 +14,11 @@ namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 public partial class SofcomTreeView : UserControl
 {
     private const double BoxWidth = 176;
-    private const double BoxHeight = 78;
+    private const double BoxHeight = 66;
     private const double GapX = 16;
-    private const double GapY = 28; // room for the line between a box and what is under it
-    private const double StackGap = 8;
-    private const double GroupHeight = 32;
+    private const double GapY = 20; // room for the line between a box and what is under it
+    private const double StackGap = 6;
+    private const double GroupHeight = 30;
 
     private readonly Dictionary<int, FrameworkElement> _boxes = new();
     private readonly HashSet<int> _stacked = new();
