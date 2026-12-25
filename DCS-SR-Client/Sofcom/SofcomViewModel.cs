@@ -36,6 +36,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     private SofcomServer _selectedServer;
     private Stage _stage = Stage.Idle;
     private bool _reopenAfterUpdate;
+    private long _saveAt;
     private long _unlockUntil;
 
     public SofcomViewModel(MainWindowViewModel srs)
@@ -43,6 +44,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         Srs = srs;
         Settings = SofcomSettings.Load();
         SelectedServer = Settings.Servers[Settings.SelectedServer];
+        SofcomTalk.SetArmedMask(Settings.ArmedChannels);
         ShowFullForm = !CanQuickConnect;
 
         Channels = Enumerable.Range(1, SofcomTalk.ChannelCount)
@@ -246,6 +248,12 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         _noticeUntil = DateTime.Now.AddSeconds(5).Ticks;
     }
 
+    /// <summary>Saves a moment later, so dragging a slider does not write the file a hundred times.</summary>
+    public void SaveSoon()
+    {
+        _saveAt = DateTime.Now.AddSeconds(1).Ticks;
+    }
+
     private void SaveSettings()
     {
         Settings.SelectedServer = Math.Max(0, Settings.Servers.IndexOf(SelectedServer));
@@ -406,6 +414,18 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
 
             foreach (var channel in Channels) channel.Refresh();
             Tree.Refresh();
+
+            if (Settings.ArmedChannels != SofcomTalk.ArmedMask)
+            {
+                Settings.ArmedChannels = SofcomTalk.ArmedMask;
+                SaveSoon();
+            }
+
+            if (_saveAt != 0 && DateTime.Now.Ticks > _saveAt)
+            {
+                _saveAt = 0;
+                SaveSettings();
+            }
 
             IsVoiceReady = Srs.IsVoIPConnected;
             OnlineText = IsVoiceReady ? $"{Srs.Clients.Total} en ligne" : "Voix en attente";
