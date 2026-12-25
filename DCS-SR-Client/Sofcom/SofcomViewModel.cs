@@ -15,8 +15,8 @@ using Ciribob.DCS.SimpleRadio.Standalone.Client.Utils;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Helpers;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Models.EventMessages;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Network.Singletons;
-using Ciribob.DCS.SimpleRadio.Standalone.Common.Settings.Input;
 using Microsoft.Win32;
+using InputBinding = Ciribob.DCS.SimpleRadio.Standalone.Common.Settings.InputBinding;
 using LogManager = NLog.LogManager;
 
 namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
@@ -346,7 +346,6 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         Error = "";
         Settings.HasConnected = true;
         SaveSettings();
-        foreach (var channel in Channels) channel.PushVolume();
     }
 
     private void Tick()

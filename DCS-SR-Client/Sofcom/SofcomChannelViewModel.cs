@@ -103,10 +103,12 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         KeyText = SofcomKeys.Describe(SofcomKeys.ForChannel(Number)) ?? "Touche";
     }
 
-    /// <summary>SRS starts every connection at full volume.</summary>
-    public void PushVolume()
+    private void PushVolume()
     {
-        RadioHelper.SetRadioVolume(IsMuted ? 0 : (float)(_volume / 100), Number);
+        // called often: SRS goes back to full volume at every connection
+        var wanted = IsMuted ? 0 : (float)(_volume / 100);
+        var radio = RadioHelper.GetRadio(Number);
+        if (radio != null && Math.Abs(radio.volume - wanted) > 0.001) RadioHelper.SetRadioVolume(wanted, Number);
     }
 
     public void Refresh()
@@ -116,6 +118,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         IsUsed = Channel.Frequency != 0;
         if (!IsUsed && SofcomTalk.IsArmed(Number)) SofcomTalk.SetArmed(Number, false);
 
+        PushVolume();
         IsArmed = SofcomTalk.IsArmed(Number);
         IsTransmitting = IsUsed && state.RadioSendingState.IsSending && (SofcomTalk.Pressed & (1 << Number)) != 0;
 
