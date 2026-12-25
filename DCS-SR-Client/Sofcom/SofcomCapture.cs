@@ -49,6 +49,15 @@ public static class SofcomCapture
     {
         try
         {
+            string Levels() => string.Join(" ", vm.Channels.Take(7).Select(c => c.Volume + (c.IsMuted ? "coupe" : "") + (c.IsLeft ? "G" : c.IsRight ? "D" : ""))) + " parle " + SofcomTalk.ArmedMask;
+            var mem = Environment.GetEnvironmentVariable("SOFCOM_MEM");
+            if (mem == "1") { vm.Channels[0].Volume = 35; vm.Channels[1].ToggleMuteCommand.Execute(null); vm.Channels[2].IsLeft = true; vm.Channels[5].IsRight = true; SofcomTalk.SetArmedMask(12); await Task.Delay(2500); }
+            if (mem != null)
+            {
+                vm.Channels[0].GetType(); Set(vm, "IsOnline", true); await Shot(w, "7-memoire" + mem);
+                var radios = new System.Collections.Generic.List<string>(); void Walk(DependencyObject o) { for (var i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) { var c = VisualTreeHelper.GetChild(o, i); if (c is System.Windows.Controls.RadioButton { IsChecked: true, IsVisible: true } r) radios.Add((string)r.Content); Walk(c); } } Walk(w);
+                _log.WriteLine("niveaux " + Levels() + " affiche " + string.Join(" ", radios)); File.WriteAllText(Path.Combine(_dir, "mem" + mem + ".txt"), _log.ToString()); Environment.Exit(0);
+            }
             if (Environment.GetEnvironmentVariable("SOFCOM_MAJ") != null)
             {
                 vm.Update.Start(); for (var t = 0; t < 60 && !vm.Update.IsReady; t++) await Task.Delay(250);

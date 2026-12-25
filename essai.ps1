@@ -26,6 +26,8 @@ if (Test-Path "$dir\log.txt") { $o += Get-Content "$dir\log.txt" -Raw } elseif (
 Remove-Item Env:SOFCOM_CAPTURE
 $p = Start-Process "$app\SOFCOM Radio.exe" -PassThru; Start-Sleep 12; $o += "ouverte normalement: " + (-not $p.HasExited)
 $o += "mise a jour, radio ouverte: " + (Inst); $o += "ancienne fermee: " + $p.HasExited
+foreach ($m in "1","2") { $env:SOFCOM_MEM = $m; $env:SOFCOM_CAPTURE = $dir; $p = Start-Process "$app\SOFCOM Radio.exe" -PassThru; $p.WaitForExit(40000) | Out-Null; $o += "memoire $m : " + (Get-Content "$dir\mem$m.txt" -Raw) }
+Remove-Item Env:SOFCOM_MEM; Remove-Item Env:SOFCOM_CAPTURE
 mkdir web -Force | Out-Null; Copy-Item $inst web/SOFCOM-Radio-Installation.exe
 "{`"version`":`"9.0.0`",`"sha256`":`"00`"}" | Set-Content web/version.json
 Get-Process "SOFCOM Radio" -ErrorAction SilentlyContinue | Stop-Process -Force
