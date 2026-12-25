@@ -414,6 +414,36 @@
         </Style.Triggers>
     </Style>
 
+    <!--  One choice among several, side by side  -->
+    <Style x:Key="SfSegment" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource SfDim}" />
+        <Setter Property="FontFamily" Value="{StaticResource SfFontBold}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SfFocus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Box"
+                            Background="{StaticResource SfBack}"
+                            BorderBrush="{StaticResource SfLine}"
+                            BorderThickness="1">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource SfText}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource SfLine}" />
+                            <Setter Property="Foreground" Value="{StaticResource SfText}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!--  "Parler" button, shared by the console and the small window  -->
     <Style x:Key="SfTalk" BasedOn="{StaticResource SfButton}" TargetType="Button">
         <Setter Property="BorderBrush" Value="{StaticResource SfSand}" />

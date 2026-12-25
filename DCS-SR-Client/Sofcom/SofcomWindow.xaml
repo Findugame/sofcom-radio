@@ -502,25 +502,35 @@
                                              MaxLength="8"
                                              Style="{StaticResource SfTextBox}"
                                              Text="{Binding Frequency}" />
-                                    <TextBlock Height="44"
-                                               Margin="0,8,0,4"
+                                    <UniformGrid Height="28"
+                                                 Margin="0,8,0,0"
+                                                 DockPanel.Dock="Top"
+                                                 Rows="1">
+                                        <RadioButton AutomationProperties.Name="Oreille gauche"
+                                                     Content="G"
+                                                     IsChecked="{Binding IsLeft}"
+                                                     Style="{StaticResource SfSegment}"
+                                                     ToolTip="Oreille gauche" />
+                                        <RadioButton AutomationProperties.Name="Les deux oreilles"
+                                                     Content="G+D"
+                                                     IsChecked="{Binding IsCenter}"
+                                                     Style="{StaticResource SfSegment}"
+                                                     ToolTip="Les deux oreilles" />
+                                        <RadioButton AutomationProperties.Name="Oreille droite"
+                                                     Content="D"
+                                                     IsChecked="{Binding IsRight}"
+                                                     Style="{StaticResource SfSegment}"
+                                                     ToolTip="Oreille droite" />
+                                    </UniformGrid>
+                                    <TextBlock Height="22"
+                                               Margin="0,4,0,4"
                                                DockPanel.Dock="Top"
+                                               FontFamily="{StaticResource SfFontBold}"
                                                FontSize="13"
-                                               Text="{Binding Status}"
+                                               Foreground="{StaticResource SfSand}"
+                                               Text="{Binding Talker, Mode=OneWay}"
                                                TextAlignment="Center"
-                                               TextTrimming="CharacterEllipsis"
-                                               TextWrapping="Wrap">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{StaticResource SfDim}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsReceiving}" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource SfSand}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
+                                               TextTrimming="CharacterEllipsis" />
                                     <Button MinHeight="62"
                                             Margin="0,6,0,0"
                                             Command="{Binding ToggleTalkCommand}"
