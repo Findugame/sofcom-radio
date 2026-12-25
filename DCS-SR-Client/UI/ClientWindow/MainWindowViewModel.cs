@@ -678,7 +678,7 @@ public class MainWindowViewModel : PropertyChangedBaseClass, IHandle<TCPClientSt
         {
             try
             {
-                _audioManager.StartEncoding(ClientState.ShortGUID, InputManager, endPoint);
+                // essai: pas de carte son ici
             }
             catch (Exception ex)
             {

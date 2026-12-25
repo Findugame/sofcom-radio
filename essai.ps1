@@ -6,7 +6,7 @@ $srs = "C:\Program Files\DCS-SimpleRadio-Standalone\Client"; mkdir $srs -Force |
 $r = Get-Content ".\sofcom-build\awacs-radios.json" -Raw | ConvertFrom-Json; $r[1].name = "SUNRAY"; $r[1].freq = 242400000; $r | ConvertTo-Json | Set-Content "$srs\awacs-radios.json"
 $lnk = "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\DCS-SRS Client.lnk"; "x" | Set-Content $lnk; "x" | Set-Content "$srs\SR-ClientRadio.exe"
 $avant = (Get-ChildItem $srs | Get-FileHash).Hash -join ""
-$inst = (Resolve-Path ".\install-build\SOFCOM-Radio-Installation.exe").Path
+$inst = (Resolve-Path ".\install-build\SOFCOM-Radio-0.3.2-Installation.exe").Path
 $o += "taille " + [int]((Get-Item $inst).Length / 1MB) + " Mo"
 $app = "$env:LOCALAPPDATA\Programs\SOFCOM Radio"
 function Inst { $p = Start-Process $inst "/VERYSILENT /SUPPRESSMSGBOXES /LOG=`"$env:TEMP\i.log`"" -PassThru; if (-not $p.WaitForExit(120000)) { "BLOQUE" } else { "installe " + $p.ExitCode } }
