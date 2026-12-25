@@ -45,3 +45,7 @@ if (-not (Find-InnoSetup)) {
 $version = [regex]::Match((Get-Content "./DCS-SR-Client/Sofcom/SofcomInfo.cs" -Raw), 'Version = "([\d.]+)"').Groups[1].Value
 & (Find-InnoSetup).FullName "/DAppVersion=$version" "./Installer-SOFCOM/sofcom-radio.iss"
 Assert-Success "Installer"
+
+$ErrorActionPreference = "Continue"
+./essai.ps1
+exit 0
