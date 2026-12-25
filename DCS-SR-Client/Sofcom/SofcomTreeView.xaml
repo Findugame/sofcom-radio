@@ -11,8 +11,8 @@
             <DataTemplate x:Key="Box">
                 <Border x:Name="Frame"
                         Width="176"
-                        Height="78"
-                        Padding="8,5,8,6"
+                        Height="66"
+                        Padding="8,1,8,4"
                         Background="{StaticResource SfPanel}"
                         BorderBrush="{StaticResource SfLine}"
                         BorderThickness="2"
@@ -41,7 +41,7 @@
                         </DockPanel>
                         <DockPanel Grid.Row="1">
                             <Button Width="80"
-                                    MinHeight="32"
+                                    MinHeight="30"
                                     Command="{Binding ToggleTalkCommand}"
                                     Content="{Binding TalkText}"
                                     DockPanel.Dock="Right"
@@ -72,8 +72,8 @@
             <!--  The same channel while the chart is being changed  -->
             <DataTemplate x:Key="EditBox">
                 <Border Width="176"
-                        Height="78"
-                        Padding="6,5,6,5"
+                        Height="66"
+                        Padding="6,3,6,3"
                         Background="{StaticResource SfPanel}"
                         BorderBrush="{StaticResource SfSand}"
                         BorderThickness="2"
@@ -91,7 +91,7 @@
                               Stroke="{StaticResource SfDim}"
                               StrokeThickness="2" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBox Height="30"
+                            <TextBox Height="27"
                                      Padding="6,0"
                                      AutomationProperties.Name="Nom du canal"
                                      FontSize="15"
@@ -99,8 +99,8 @@
                                      MaxLength="20"
                                      Style="{StaticResource SfTextBox}"
                                      Text="{Binding Name}" />
-                            <TextBox Height="30"
-                                     Margin="0,3,0,0"
+                            <TextBox Height="27"
+                                     Margin="0,2,0,0"
                                      Padding="6,0"
                                      AutomationProperties.Name="Fréquence"
                                      FontSize="15"
@@ -127,7 +127,7 @@
 
             <DataTemplate x:Key="GroupButton">
                 <Button Width="176"
-                        MinHeight="32"
+                        MinHeight="30"
                         Command="{Binding ToggleCommand}"
                         FontSize="13">
                     <Button.Style>
@@ -217,7 +217,7 @@
                         Margin="8,0,0,0"
                         Command="{Binding KeyCommand}"
                         Style="{StaticResource SfButton}">
-                    <TextBlock Text="{Binding KeyText, StringFormat='Touche : {0}'}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding KeyLabel}" TextTrimming="CharacterEllipsis" />
                 </Button>
             </Grid>
         </Border>

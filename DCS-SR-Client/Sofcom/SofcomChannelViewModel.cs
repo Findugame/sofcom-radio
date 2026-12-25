@@ -38,6 +38,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     public bool IsReceiving { get; private set; }
     public string Status { get; private set; } = "";
     public string KeyText { get; private set; }
+    public string KeyLabel { get; private set; }
 
     public string TalkText => IsTransmitting ? "Tu parles" : IsArmed ? "Je parle" : "Parler";
     public string MuteText => IsMuted ? "Coupé" : "J'écoute";
@@ -103,7 +104,9 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
 
     public void ReloadKey()
     {
-        KeyText = SofcomKeys.Describe(SofcomKeys.ForChannel(Number)) ?? "Touche";
+        var key = SofcomKeys.Describe(SofcomKeys.ForChannel(Number));
+        KeyText = key ?? "Touche";
+        KeyLabel = key == null ? "Choisir une touche" : $"Touche : {key}";
     }
 
     private void PushVolume()
@@ -160,6 +163,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     {
         if (SofcomKeys.IsCapturing) return;
         KeyText = "Appuie…";
+        KeyLabel = "Appuie sur une touche…";
         _parent.ShowNotice("Appuie sur la touche ou le bouton voulu. Échap pour ne rien mettre.");
         SofcomKeys.Capture(SofcomKeys.ForChannel(Number), _parent.ReloadKeys);
     }
