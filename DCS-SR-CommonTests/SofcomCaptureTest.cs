@@ -14,15 +14,17 @@ public class SofcomCaptureTest
         var summary = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
         if (summary == null) return;
         var root = Environment.GetEnvironmentVariable("GITHUB_WORKSPACE");
-        var bin = Path.Combine(root, "DCS-SR-Client", "bin");
+        var bin = Directory.CreateTempSubdirectory().FullName;
+        var b = Process.Start(new ProcessStartInfo("dotnet", $"publish DCS-SR-Client -c Release -r win-x64 --self-contained false -nodeReuse:false -o \"{bin}\"") { WorkingDirectory = root, RedirectStandardOutput = true });
+        var built = b.StandardOutput.ReadToEnd(); b.WaitForExit();
         string exe = null;
-        for (var i = 0; i < 60 && exe == null; i++)
+        for (var i = 0; i < 1 && exe == null; i++)
         {
             Thread.Sleep(5000);
             if (Directory.Exists(bin)) exe = Directory.GetFiles(bin, "SR-ClientRadio.exe", SearchOption.AllDirectories).FirstOrDefault();
         }
         var text = new StringWriter();
-        if (exe == null) text.WriteLine("exe introuvable");
+        if (exe == null) text.WriteLine("exe introuvable sortie " + built);
         else
         {
             Thread.Sleep(20000);
