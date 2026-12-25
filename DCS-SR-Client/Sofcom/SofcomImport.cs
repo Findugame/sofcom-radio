@@ -14,6 +14,8 @@ namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 /// </summary>
 public static class SofcomImport
 {
+    // Where our installer puts SRS away when it replaces it, see sofcom-radio.iss
+    private const string ReplacedFolder = "Client-remplace-par-SOFCOM";
     private const string RadiosFile = "awacs-radios.json";
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
 
@@ -121,7 +123,7 @@ public static class SofcomImport
                     "DCS-SimpleRadio-Standalone")
             }
             .Where(p => !string.IsNullOrWhiteSpace(p))
-            .Select(p => Path.Combine(p, "Client"))
+            .SelectMany(p => new[] { Path.Combine(p, "Client"), Path.Combine(p, ReplacedFolder) })
             .FirstOrDefault(Directory.Exists);
     }
 }

@@ -106,9 +106,11 @@ public class SofcomProfiles
             Profiles.Clear();
         }
 
-        if (Profiles.Count == 0) Profiles.Add(SofcomImport.FindProfile() ?? CreateExample());
+        var isFirstTime = Profiles.Count == 0;
+        if (isFirstTime) Profiles.Add(SofcomImport.FindProfile() ?? CreateExample());
 
         Current = Profiles.FirstOrDefault(p => p.Name == currentName) ?? Profiles[0];
+        if (isFirstTime) Save();
         BuildRadios();
     }
 

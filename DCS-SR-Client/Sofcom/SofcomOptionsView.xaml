@@ -68,7 +68,10 @@
         </TabControl.ItemContainerStyle>
         <TabItem Header="Son">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel MaxWidth="600" Margin="44,28,44,28" HorizontalAlignment="Left" Width="600">
+                <StackPanel Width="600"
+                            Margin="44,28,24,28"
+                            HorizontalAlignment="Left"
+                            TextElement.Foreground="{StaticResource SfText}">
 
                     <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Micro" />
                     <ComboBox Margin="0,0,0,14"
@@ -125,7 +128,10 @@
         </TabItem>
         <TabItem Header="Touches">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel MaxWidth="600" Margin="44,28,44,28" HorizontalAlignment="Left" Width="600">
+                <StackPanel Width="600"
+                            Margin="44,28,24,28"
+                            HorizontalAlignment="Left"
+                            TextElement.Foreground="{StaticResource SfText}">
 
                     <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Touches" />
                     <ItemsControl ItemsSource="{Binding Options.Keys}">
@@ -178,7 +184,10 @@
         </TabItem>
         <TabItem Header="Bips et effets">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel MaxWidth="600" Margin="44,28,44,28" HorizontalAlignment="Left" Width="600">
+                <StackPanel Width="600"
+                            Margin="44,28,24,28"
+                            HorizontalAlignment="Left"
+                            TextElement.Foreground="{StaticResource SfText}">
 
                     <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Bips" />
                     <CheckBox Style="{StaticResource Option}" Content="Quand je commence à parler" IsChecked="{Binding Options.BeepMyStart}" />
@@ -205,7 +214,10 @@
         </TabItem>
         <TabItem Header="Programme">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel MaxWidth="600" Margin="44,28,44,28" HorizontalAlignment="Left" Width="600">
+                <StackPanel Width="600"
+                            Margin="44,28,24,28"
+                            HorizontalAlignment="Left"
+                            TextElement.Foreground="{StaticResource SfText}">
 
                     <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Programme" />
                     <CheckBox Style="{StaticResource Option}" Content="Me connecter tout seul au démarrage" IsChecked="{Binding Options.AutoConnect}" />

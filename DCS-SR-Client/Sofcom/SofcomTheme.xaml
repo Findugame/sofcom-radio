@@ -431,4 +431,39 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
+
+    <Style x:Key="SfScrollBar" TargetType="ScrollBar">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Grid Background="{StaticResource SfPanel}">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Background="Transparent"
+                                              Command="ScrollBar.PageUpCommand"
+                                              Style="{StaticResource SfTrackFull}" />
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border Margin="3,0" Background="{StaticResource SfDim}" CornerRadius="2" />
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Background="Transparent"
+                                              Command="ScrollBar.PageDownCommand"
+                                              Style="{StaticResource SfTrackFull}" />
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!--  This dictionary is only loaded by the SOFCOM windows, so this one can apply everywhere in them  -->
+    <Style BasedOn="{StaticResource SfScrollBar}" TargetType="ScrollBar" />
 </ResourceDictionary>
