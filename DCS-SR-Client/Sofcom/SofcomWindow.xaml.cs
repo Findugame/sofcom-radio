@@ -56,18 +56,14 @@ public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessa
         };
 
         EventBus.Instance.SubscribeOnUIThread(this);
-<<<<<<< HEAD
-        Loaded += async (_, _) => { if (cap != null) await SofcomCapture.RunAsync(this, _viewModel); else await _viewModel.StartAsync(); };
-=======
         Loaded += async (_, _) =>
         {
             // usually the only thing left to type
             if (_viewModel.ShowForm && _viewModel.Callsign.Length > 0 && Password.Password.Length == 0)
                 Password.Focus();
 
-            await _viewModel.StartAsync();
+            if (cap != null) await SofcomCapture.RunAsync(this, _viewModel); else await _viewModel.StartAsync();
         };
->>>>>>> sofcom
     }
 
     private void PlaceOnScreen()
