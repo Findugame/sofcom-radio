@@ -42,7 +42,7 @@ $o += "installe en fermant: " + ((Get-Content "$app\awacs-radios.json" -Raw).Len
 Set-Content "$app\awacs-radios.json" "vieux"; $env:SOFCOM_CAPTURE = $dir; $env:SOFCOM_MAJ = "1"
 $p = Start-Process "$app\SOFCOM Radio.exe" -PassThru; Start-Sleep 25; Remove-Item Env:SOFCOM_CAPTURE; Remove-Item Env:SOFCOM_MAJ; Start-Sleep 45
 $n = Get-Process "SOFCOM Radio" -ErrorAction SilentlyContinue
-$o += "bouton installer: ancienne fermee " + $p.HasExited + ", installe " + ((Get-Content "$app\awacs-radios.json" -Raw).Length -gt 100) + ", radio rouverte " + ($n -ne $null)
+$o += "bouton installer: ancienne fermee " + $p.HasExited + ", installe " + ((Get-Content "$app\awacs-radios.json" -Raw).Length -gt 100) + ", radio rouverte " + ($n -ne $null) + " " + (Get-ChildItem $app -Name).Count
 $n | Stop-Process -Force; $web | Stop-Process -Force
 $k = Get-ChildItem "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall" | Get-ItemProperty | Where-Object DisplayName -like "SOFCOM*"; $o += "liste Windows: " + (($k | ForEach-Object { $_.DisplayName + " " + $_.DisplayVersion }) -join ";")
 $p = Start-Process "$app\unins000.exe" "/VERYSILENT" -PassThru; $p.WaitForExit(60000) | Out-Null; Start-Sleep 5
