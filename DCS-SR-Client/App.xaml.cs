@@ -1,4 +1,5 @@
-using Ciribob.DCS.SimpleRadio.Standalone.Client.Singletons;
+﻿using Ciribob.DCS.SimpleRadio.Standalone.Client.Singletons;
+using Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Utils;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Settings;
 using NLog;
@@ -48,6 +49,10 @@ public partial class App : Application
 #endif
 
         System.Windows.Forms.Application.EnableVisualStyles();
+
+        // SRS looks for its sounds in the current folder, whatever started the program
+        Environment.CurrentDirectory = AppDomain.CurrentDomain.BaseDirectory;
+        SofcomImport.PrepareSettings();
 
         // Common ones to use are -lang:en-us , -lang:zh , -lang:zh-cn , -lang:fr
         try
@@ -117,9 +122,9 @@ public partial class App : Application
 
                     TaskDialog.ShowDialog(new TaskDialogPage
                     {
-                        Caption = "Multiple SimpleRadio clients started!",
-                        Heading = "Another instance of the SimpleRadio client is already running!",
-                        Text = $"This one will now quit. Check your system tray for the SRS Icon",
+                        Caption = "SOFCOM Radio",
+                        Heading = "La radio ou SRS est déjà ouvert",
+                        Text = "Ferme l'autre d'abord. Regarde aussi près de l'horloge de Windows.",
                         Icon = TaskDialogIcon.Error,
                         Buttons = { TaskDialogButton.OK }
                     });
@@ -167,7 +172,7 @@ public partial class App : Application
                 {
                     UseShellExecute = true,
                     WorkingDirectory = "\"" + location + "\"",
-                    FileName = "SR-ClientRadio.exe",
+                    FileName = Environment.ProcessPath,
                     Verb = "runas",
                     Arguments = GetArgsString() + " -allowMultiple"
                 };
@@ -216,7 +221,7 @@ public partial class App : Application
     private string GetArgsString()
     {
         var builder = new StringBuilder();
-        var args = Environment.GetCommandLineArgs();
+        var args = Environment.GetCommandLineArgs().Skip(1);
         foreach (var s in args)
         {
             if (builder.Length > 0) builder.Append(" ");
@@ -227,10 +232,6 @@ public partial class App : Application
 
                 builder.Append(str);
                 builder.Append("\"");
-            }
-            else if (s.Contains("SR-ClientRadio.exe"))
-            {
-                ///ignore
             }
             else
             {
@@ -288,13 +289,13 @@ public partial class App : Application
         if (_notifyIcon != null) return;
         var notifyIconContextMenuShow = new ToolStripMenuItem
         {
-            Text = "Show"
+            Text = "Ouvrir"
         };
         notifyIconContextMenuShow.Click += NotifyIcon_Show;
 
         var notifyIconContextMenuQuit = new ToolStripMenuItem
         {
-            Text = "Quit"
+            Text = "Quitter"
         };
         notifyIconContextMenuQuit.Click += NotifyIcon_Quit;
 
@@ -304,7 +305,9 @@ public partial class App : Application
 
         _notifyIcon = new NotifyIcon
         {
-            Icon = Client.Properties.Resources.audio_headset,
+            Icon = new System.Drawing.Icon(GetResourceStream(new Uri("pack://application:,,,/Sofcom/logo.ico"))!.Stream,
+                System.Windows.Forms.SystemInformation.SmallIconSize),
+            Text = "SOFCOM Radio",
             Visible = true
         };
 

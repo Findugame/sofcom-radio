@@ -7,6 +7,10 @@ param(
 
 )
 
+# SOFCOM: this copy only ships the radio, with its own installer. The rest of this file is the original SRS script.
+& "$PSScriptRoot/publish-sofcom.ps1" -VersionPrefix $VersionPrefix
+exit $LastExitCode
+
 if ($NoSign) {
     Write-Warning "Signing has been disabled."
 }

@@ -1,0 +1,235 @@
+<UserControl x:Class="Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom.SofcomOptionsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="SofcomTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Heading" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource SfFontTitle}" />
+                <Setter Property="FontSize" Value="24" />
+            </Style>
+            <Style x:Key="Hint" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{StaticResource SfDim}" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Margin" Value="30,0,0,10" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="Option" BasedOn="{StaticResource SfCheck}" TargetType="CheckBox">
+                <Setter Property="Margin" Value="0,6,0,6" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <TabControl Background="Transparent" BorderThickness="0" Padding="0">
+        <TabControl.Template>
+            <ControlTemplate TargetType="TabControl">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="240" />
+                        <ColumnDefinition />
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{StaticResource SfPanel}" BorderBrush="{StaticResource SfLine}" BorderThickness="0,0,1,0">
+                        <StackPanel Margin="0,20,0,0" IsItemsHost="True" />
+                    </Border>
+                    <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Column="1" ContentSource="SelectedContent" />
+                </Grid>
+            </ControlTemplate>
+        </TabControl.Template>
+        <TabControl.ItemContainerStyle>
+            <Style TargetType="TabItem">
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource SfFocus}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Box" Padding="20,13" Background="Transparent" BorderBrush="Transparent" BorderThickness="4,0,0,0">
+                        <TextBlock x:Name="Text"
+                                   FontFamily="{StaticResource SfFontBold}"
+                                   FontSize="17"
+                                   Foreground="{StaticResource SfDim}"
+                                   Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Text" Property="Foreground" Value="{StaticResource SfText}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource SfSand}" />
+                            <Setter TargetName="Box" Property="Background" Value="{StaticResource SfBack}" />
+                            <Setter TargetName="Text" Property="Foreground" Value="{StaticResource SfText}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </TabControl.ItemContainerStyle>
+        <TabItem Header="Son">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="600" Margin="44,28,44,28" HorizontalAlignment="Left" Width="600">
+
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Micro" />
+                    <ComboBox Margin="0,0,0,14"
+                              AutomationProperties.Name="Micro"
+                              IsEnabled="{Binding Srs.AudioSettingsEnabled}"
+                              ItemsSource="{Binding Srs.AudioInput.InputAudioDevices}"
+                              SelectedItem="{Binding Srs.AudioInput.SelectedAudioInput, Mode=TwoWay}"
+                              Style="{StaticResource SfCombo}" />
+                    <DockPanel Margin="0,0,0,8">
+                        <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource SfDim}" Text="{Binding MicAdvice}" />
+                        <TextBlock FontFamily="{StaticResource SfFontBold}" Text="{Binding MicGainText, StringFormat='Gain {0}'}" />
+                    </DockPanel>
+                    <ProgressBar Style="{StaticResource SfLevel}" Value="{Binding MicLevel, Mode=OneWay}" />
+                    <Slider Margin="0,6,0,10"
+                            AutomationProperties.Name="Gain du micro"
+                            Maximum="20"
+                            Minimum="-10"
+                            Style="{StaticResource SfSlider}"
+                            Value="{Binding MicGainDb}" />
+                    <Button Margin="0,0,0,14"
+                            HorizontalAlignment="Left"
+                            Command="{Binding TestMicCommand}"
+                            Content="{Binding TestMicText}"
+                            Style="{StaticResource SfButton}"
+                            Visibility="{Binding IsOffline, Converter={StaticResource SfVisible}}" />
+                    <CheckBox Style="{StaticResource Option}" Content="Enlever le bruit de mon micro" IsChecked="{Binding Options.CleanMyMic}" />
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,18,0,14" Text="Écouteurs" />
+                    <ComboBox Margin="0,0,0,18"
+                              AutomationProperties.Name="Écouteurs"
+                              IsEnabled="{Binding Srs.AudioSettingsEnabled}"
+                              ItemsSource="{Binding Srs.AudioOutput.OutputAudioDevices}"
+                              SelectedItem="{Binding Srs.AudioOutput.SelectedAudioOutput, Mode=TwoWay}"
+                              Style="{StaticResource SfCombo}" />
+                    <DockPanel Margin="0,0,0,6">
+                        <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource SfDim}" Text="{Binding Options.SpeakerVolumeText}" />
+                        <TextBlock FontFamily="{StaticResource SfFontBold}" Text="Volume général" />
+                    </DockPanel>
+                    <Slider Margin="0,0,0,20"
+                            AutomationProperties.Name="Volume général"
+                            LargeChange="5"
+                            Maximum="100"
+                            Minimum="0"
+                            Style="{StaticResource SfSlider}"
+                            Value="{Binding Options.SpeakerVolume}" />
+                    <CheckBox Style="{StaticResource Option}" Content="Mettre toutes les voix au même niveau" IsChecked="{Binding Options.LevelOthers}" />
+                    <CheckBox Style="{StaticResource Option}" Content="Enlever le bruit des autres micros" IsChecked="{Binding Options.CleanOthers}" />
+                    <TextBlock Margin="0,16,0,0"
+                               Foreground="{StaticResource SfDim}"
+                               Text="Quitte le serveur pour changer de micro ou d'écouteurs."
+                               TextWrapping="Wrap"
+                               Visibility="{Binding IsOnline, Converter={StaticResource SfVisible}}" />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Touches">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="600" Margin="44,28,44,28" HorizontalAlignment="Left" Width="600">
+
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Touches" />
+                    <ItemsControl ItemsSource="{Binding Options.Keys}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="210" />
+                                        <ColumnDefinition Width="90" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock VerticalAlignment="Center" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                    <Button Grid.Column="1" Command="{Binding CaptureCommand}">
+                                        <Button.Style>
+                                            <Style BasedOn="{StaticResource SfButton}" TargetType="Button">
+                                                <Setter Property="Foreground" Value="{StaticResource SfDim}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasKey}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource SfText}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                        <TextBlock Text="{Binding KeyText}" TextTrimming="CharacterEllipsis" />
+                                    </Button>
+                                    <Button Grid.Column="2"
+                                            Margin="8,0,0,0"
+                                            Command="{Binding ClearCommand}"
+                                            Content="Effacer"
+                                            Style="{StaticResource SfButton}"
+                                            Visibility="{Binding HasKey, Converter={StaticResource SfVisible}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,18,0,14" Text="Quand tu lâches la touche" />
+                    <DockPanel Margin="0,0,0,6">
+                        <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource SfDim}" Text="{Binding Options.ReleaseDelayText}" />
+                        <TextBlock FontFamily="{StaticResource SfFontBold}" Text="Garder le micro ouvert" />
+                    </DockPanel>
+                    <Slider Margin="0,0,0,20"
+                            AutomationProperties.Name="Garder le micro ouvert"
+                            LargeChange="50"
+                            Maximum="1000"
+                            Minimum="0"
+                            Style="{StaticResource SfSlider}"
+                            Value="{Binding Options.ReleaseDelay}" />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Bips et effets">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="600" Margin="44,28,44,28" HorizontalAlignment="Left" Width="600">
+
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Bips" />
+                    <CheckBox Style="{StaticResource Option}" Content="Quand je commence à parler" IsChecked="{Binding Options.BeepMyStart}" />
+                    <CheckBox Style="{StaticResource Option}" Content="Quand je finis de parler" IsChecked="{Binding Options.BeepMyEnd}" />
+                    <CheckBox Style="{StaticResource Option}" Content="Quand quelqu'un commence à parler" IsChecked="{Binding Options.BeepOthersStart}" />
+                    <CheckBox Style="{StaticResource Option}" Content="Quand quelqu'un finit de parler" IsChecked="{Binding Options.BeepOthersEnd}" />
+                    <CheckBox Style="{StaticResource Option}" Content="Quand je me connecte ou me déconnecte" IsChecked="{Binding Options.ConnectionSound}" />
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,18,0,14" Text="Son de la radio" />
+                    <DockPanel Margin="0,0,0,6">
+                        <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource SfDim}" Text="{Binding Options.RadioEffectText}" />
+                        <TextBlock FontFamily="{StaticResource SfFontBold}" Text="Effet radio sur les voix" />
+                    </DockPanel>
+                    <Slider Margin="0,0,0,20"
+                            AutomationProperties.Name="Effet radio sur les voix"
+                            LargeChange="10"
+                            Maximum="100"
+                            Minimum="0"
+                            Style="{StaticResource SfSlider}"
+                            Value="{Binding Options.RadioEffect}" />
+                    <CheckBox Style="{StaticResource Option}" Content="Bruit de fond" IsChecked="{Binding Options.BackgroundNoise}" />
+                    <CheckBox Style="{StaticResource Option}" Content="Tonalité OTAN pendant qu'on parle" IsChecked="{Binding Options.NatoTone}" />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Programme">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="600" Margin="44,28,44,28" HorizontalAlignment="Left" Width="600">
+
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Programme" />
+                    <CheckBox Style="{StaticResource Option}" Content="Me connecter tout seul au démarrage" IsChecked="{Binding Options.AutoConnect}" />
+                    <CheckBox Style="{StaticResource Option}" Content="Lancer en administrateur" IsChecked="{Binding Options.RunAsAdmin}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="À cocher si tes touches ne marchent pas dans le jeu. Relance ensuite la radio." />
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,18,0,14" Text="Désinstaller" />
+                    <Button HorizontalAlignment="Left"
+                            Command="{Binding Options.UninstallCommand}"
+                            Content="Désinstaller la radio"
+                            IsEnabled="{Binding Options.CanUninstall}"
+                            Style="{StaticResource SfButton}" />
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,30,0,14" Text="À propos" />
+                    <TextBlock Text="{Binding Options.VersionText, Mode=OneWay}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,4,0,14"
+                               Foreground="{StaticResource SfDim}"
+                               Text="SRS est un logiciel libre de Ciribob, licence GPL 3."
+                               TextWrapping="Wrap" />
+                    <WrapPanel>
+                        <Button Margin="0,0,8,8" Command="{Binding Options.OpenFolderCommand}" Content="Dossier des réglages" Style="{StaticResource SfButton}" />
+                        <Button Margin="0,0,8,8" Command="{Binding Options.SourceCommand}" Content="Code source" Style="{StaticResource SfButton}" />
+                        <Button Margin="0,0,8,8" Command="{Binding Options.SrsWindowCommand}" Content="Ancienne fenêtre de SRS" Style="{StaticResource SfButton}" />
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+    </TabControl>
+</UserControl>

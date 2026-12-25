@@ -71,7 +71,7 @@ public class SofcomSettings
             Logger.Error(ex, "Unable to read the SOFCOM settings");
         }
 
-        settings ??= new SofcomSettings();
+        settings ??= new SofcomSettings { Servers = SofcomImport.FindServers() };
         settings.Servers ??= new ObservableCollection<SofcomServer>();
         if (settings.Servers.Count == 0) settings.Servers.Add(new SofcomServer { Name = "SOFCOM" });
         settings.SelectedServer = Math.Clamp(settings.SelectedServer, 0, settings.Servers.Count - 1);

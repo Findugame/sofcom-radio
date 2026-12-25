@@ -40,7 +40,7 @@ public static class MicGain
 
     private static void Update(double db)
     {
-        _db = Math.Clamp(db, MinDb, MaxDb);
+        _db = Math.Clamp(db, MinDb, MaxDb) + 0.0; // + 0.0 turns "-0" into "0"
         _scale = (float)VolumeConversionHelper.DecibelsToLinear(_db);
     }
 

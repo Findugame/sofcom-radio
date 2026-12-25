@@ -157,6 +157,6 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         if (SofcomKeys.IsCapturing) return;
         KeyText = "Appuie…";
         _parent.ShowNotice("Appuie sur la touche ou le bouton voulu. Échap pour ne rien mettre.");
-        SofcomKeys.Capture(SofcomKeys.ForChannel(Number), ReloadKey);
+        SofcomKeys.Capture(SofcomKeys.ForChannel(Number), _parent.ReloadKeys);
     }
 }

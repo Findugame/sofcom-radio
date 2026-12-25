@@ -32,11 +32,48 @@ public static class SofcomKeys
     {
         var name = (device.DeviceName ?? "").ToLowerInvariant();
 
-        if (IsKeyboard(name)) return ((Key)device.Button).ToString();
+        if (IsKeyboard(name)) return Translate((Key)device.Button);
         if (name.Contains("mouse") || name.Contains("souris")) return $"Souris {device.Button + 1}";
         if (name == "xinputcontroller") return ((GamepadButtonFlags)device.Button).ToString();
 
         return device.Button < 128 ? $"Bouton {device.Button + 1}" : $"POV {device.Button - 127}";
+    }
+
+    private static string Translate(Key key)
+    {
+        return key switch
+        {
+            >= Key.NumberPad7 and <= Key.NumberPad9 or >= Key.NumberPad4 and <= Key.NumberPad6
+                or >= Key.NumberPad1 and <= Key.NumberPad3 or Key.NumberPad0 => key.ToString().Replace("NumberPad", "Pavé "),
+            Key.NumberPadEnter => "Pavé Entrée",
+            Key.Add => "Pavé +",
+            Key.Subtract => "Pavé -",
+            Key.Multiply => "Pavé *",
+            Key.Divide => "Pavé /",
+            Key.Decimal => "Pavé .",
+            Key.LeftShift => "Maj gauche",
+            Key.RightShift => "Maj droite",
+            Key.LeftControl => "Ctrl gauche",
+            Key.RightControl => "Ctrl droite",
+            Key.LeftAlt => "Alt gauche",
+            Key.RightAlt => "Alt droite",
+            Key.Capital => "Verr. maj",
+            Key.Space => "Espace",
+            Key.Return => "Entrée",
+            Key.Back => "Retour arrière",
+            Key.Up => "Flèche haut",
+            Key.Down => "Flèche bas",
+            Key.Left => "Flèche gauche",
+            Key.Right => "Flèche droite",
+            _ => key.ToString()
+        };
+    }
+
+    public static void Clear(InputBinding binding)
+    {
+        var store = GlobalSettingsStore.Instance.ProfileSettingsStore;
+        store.RemoveControlSetting(binding);
+        store.RemoveControlSetting(binding + 100);
     }
 
     private static bool IsKeyboard(string lowerName)

@@ -38,10 +38,8 @@ namespace Ciribob.DCS.SimpleRadio.Standalone.Client.UI.ClientWindow;
 
 public class MainWindowViewModel : PropertyChangedBaseClass, IHandle<TCPClientStatusMessage>,
     IHandle<VOIPStatusMessage>, IHandle<ProfileChangedMessage>, IHandle<EAMConnectedMessage>,
-    IHandle<EAMDisconnectMessage>, IHandle<ServerSettingsUpdatedMessage>, IHandle<AutoConnectMessage>,
-    IHandle<ToogleAwacsRadioOverlayMessage>, IHandle<ToggleSingleStackRadioOverlayMessage>
+    IHandle<EAMDisconnectMessage>, IHandle<ServerSettingsUpdatedMessage>, IHandle<AutoConnectMessage>
 {
-    private static readonly long OVERLAY_DEBOUNCE = 500;
     private readonly AudioManager _audioManager;
 
     private readonly GlobalSettingsStore _globalSettings = GlobalSettingsStore.Instance;
@@ -60,9 +58,6 @@ public class MainWindowViewModel : PropertyChangedBaseClass, IHandle<TCPClientSt
     private ServerSettingsWindow.ServerSettingsWindow _serverSettingsWindow;
 
     private RadioOverlayWindow.RadioOverlayWindow _singleRadioOverlay;
-
-    private long lastAwacsToggleTime;
-    private long lastRadioToggleTime;
 
     public MainWindowViewModel()
     {
@@ -464,31 +459,6 @@ public class MainWindowViewModel : PropertyChangedBaseClass, IHandle<TCPClientSt
             NotifyPropertyChanged(nameof(IsEAMAvailable));
             NotifyPropertyChanged(nameof(EAMConnectButtonText));
         });
-    }
-
-    public Task HandleAsync(ToggleSingleStackRadioOverlayMessage message, CancellationToken cancellationToken)
-    {
-        if (TimeSpan.FromTicks(DateTime.Now.Ticks - lastRadioToggleTime).TotalMilliseconds > OVERLAY_DEBOUNCE)
-        {
-            lastRadioToggleTime = DateTime.Now.Ticks;
-            // Even though it should be the UI thread - it wasnt working so this forces the UI / STA thread
-            App.Current.Dispatcher.Invoke(DispatcherPriority.Normal, new Action(ToggleSingleRadioStack));
-        }
-
-        return Task.CompletedTask;
-    }
-
-    public Task HandleAsync(ToogleAwacsRadioOverlayMessage message, CancellationToken cancellationToken)
-    {
-        if (TimeSpan.FromTicks(DateTime.Now.Ticks - lastAwacsToggleTime).TotalMilliseconds > OVERLAY_DEBOUNCE)
-        {
-            lastAwacsToggleTime = DateTime.Now.Ticks;
-            //Debounce
-            // Even though it should be the UI thread - it wasnt working so this forces the UI / STA thread
-            App.Current.Dispatcher.Invoke(DispatcherPriority.Normal, new Action(MultiRadioOverlay));
-        }
-
-        return Task.CompletedTask;
     }
 
     public async Task HandleAsync(VOIPStatusMessage message, CancellationToken cancellationToken)

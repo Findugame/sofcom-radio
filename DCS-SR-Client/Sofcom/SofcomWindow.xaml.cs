@@ -1,24 +1,32 @@
 using System;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Caliburn.Micro;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Settings.Favourites;
+using Ciribob.DCS.SimpleRadio.Standalone.Client.Singletons;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.UI;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.UI.ClientWindow;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.UI.ClientWindow.Favourites;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Utils;
+using Ciribob.DCS.SimpleRadio.Standalone.Common.Network.Singletons;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Settings;
 
 namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 
 /// <summary>Main window: connection, then console.</summary>
-public partial class SofcomWindow : Window
+public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessage>,
+    IHandle<ToggleSingleStackRadioOverlayMessage>
 {
     private readonly GlobalSettingsStore _globalSettings = GlobalSettingsStore.Instance;
     private readonly SofcomViewModel _viewModel;
     private SofcomOverlay _overlay;
+    private long _lastToggle;
     private MainWindow _srsWindow;
 
     public SofcomWindow()
@@ -36,6 +44,8 @@ public partial class SofcomWindow : Window
         {
             FavouriteServersViewModel = new FavouriteServersViewModel(new CsvFavouriteServerStore())
         });
+        _viewModel.Options.OpenSrsWindow = OpenSrsWindow;
+        _viewModel.Options.Uninstall = Uninstall;
         DataContext = _viewModel;
         _viewModel.PropertyChanged += (_, e) =>
         {
@@ -43,6 +53,7 @@ public partial class SofcomWindow : Window
             if (e.PropertyName == nameof(SofcomViewModel.IsOnline) && !_viewModel.IsOnline) CloseOverlay();
         };
 
+        EventBus.Instance.SubscribeOnUIThread(this);
         Loaded += async (_, _) => await _viewModel.StartAsync();
     }
 
@@ -86,9 +97,37 @@ public partial class SofcomWindow : Window
 
     private void Reduce_Click(object sender, RoutedEventArgs e)
     {
-        _overlay = new SofcomOverlay(_viewModel, CloseOverlay);
+        ShowOverlay();
+    }
+
+    private void ShowOverlay()
+    {
+        _overlay ??= new SofcomOverlay(_viewModel, CloseOverlay);
         _overlay.Show();
         Hide();
+    }
+
+    /// <summary>The show/hide key. SRS repeats the message for as long as the key is held.</summary>
+    private Task ToggleOverlay()
+    {
+        var held = DateTime.Now.Ticks - _lastToggle < TimeSpan.TicksPerMillisecond * 300;
+        _lastToggle = DateTime.Now.Ticks;
+        if (held || !_viewModel.IsOnline) return Task.CompletedTask;
+
+        if (_overlay is { IsVisible: true }) _overlay.Hide();
+        else ShowOverlay();
+
+        return Task.CompletedTask;
+    }
+
+    public Task HandleAsync(ToogleAwacsRadioOverlayMessage message, CancellationToken cancellationToken)
+    {
+        return ToggleOverlay();
+    }
+
+    public Task HandleAsync(ToggleSingleStackRadioOverlayMessage message, CancellationToken cancellationToken)
+    {
+        return ToggleOverlay();
     }
 
     private void CloseOverlay()
@@ -102,9 +141,9 @@ public partial class SofcomWindow : Window
         Activate();
     }
 
-    private void Settings_Click(object sender, RoutedEventArgs e)
+    private void OpenSrsWindow()
     {
-        // every other option stays in the original SRS window
+        // the options that only matter for DCS stay in the original SRS window
         if (_srsWindow == null)
         {
             _srsWindow = new MainWindow(_viewModel.Srs);
@@ -113,6 +152,12 @@ public partial class SofcomWindow : Window
 
         _srsWindow.Show();
         _srsWindow.Activate();
+    }
+
+    private void Uninstall()
+    {
+        Process.Start(new ProcessStartInfo(SofcomInfo.UninstallerPath) { UseShellExecute = true });
+        Close();
     }
 
     private void Profile_Click(object sender, RoutedEventArgs e)

@@ -25,7 +25,7 @@
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <Company>Ciribob - GitHub.com/Ciribob</Company>
         <Product>DCS-SimpleRadio Standalone</Product>
-        <ApplicationIcon>audio-headset.ico</ApplicationIcon>
+        <ApplicationIcon>Sofcom\logo.ico</ApplicationIcon>
         <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     </PropertyGroup>
     <PropertyGroup>
@@ -470,6 +470,8 @@
     <ItemGroup>
         <Resource Include="audio-headset.ico" />
         <Resource Include="Sofcom\Fonts\*.ttf" />
+        <Resource Include="Sofcom\logo.ico" />
+        <Resource Include="Sofcom\logo.png" />
     </ItemGroup>
     <ItemGroup>
         <Resource Include="status-disconnected-game.png" />

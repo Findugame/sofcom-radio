@@ -106,7 +106,7 @@ public class SofcomProfiles
             Profiles.Clear();
         }
 
-        if (Profiles.Count == 0) Profiles.Add(CreateExample());
+        if (Profiles.Count == 0) Profiles.Add(SofcomImport.FindProfile() ?? CreateExample());
 
         Current = Profiles.FirstOrDefault(p => p.Name == currentName) ?? Profiles[0];
         BuildRadios();

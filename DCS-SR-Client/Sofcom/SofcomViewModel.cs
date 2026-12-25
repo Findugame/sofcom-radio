@@ -47,6 +47,13 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         Channels = Enumerable.Range(1, SofcomTalk.ChannelCount)
             .Select(i => new SofcomChannelViewModel(i, this)).ToList();
 
+        Options = new SofcomOptionsViewModel(this);
+        ShowSettingsCommand = new DelegateCommand(() =>
+        {
+            Options.ReloadKeys();
+            ShowSettings = true;
+        });
+        HideSettingsCommand = new DelegateCommand(() => ShowSettings = false);
         ConnectCommand = new DelegateCommand(async () => await ConnectAsync());
         DisconnectCommand = new DelegateCommand(async () => await DisconnectAsync(null));
         ShowFormCommand = new DelegateCommand(() => ShowFullForm = true);
@@ -74,8 +81,11 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     public MainWindowViewModel Srs { get; }
     public SofcomSettings Settings { get; }
     public List<SofcomChannelViewModel> Channels { get; }
+    public SofcomOptionsViewModel Options { get; }
 
     public ICommand ConnectCommand { get; }
+    public ICommand ShowSettingsCommand { get; }
+    public ICommand HideSettingsCommand { get; }
     public ICommand DisconnectCommand { get; }
     public ICommand ShowFormCommand { get; }
     public ICommand AddServerCommand { get; }
@@ -105,9 +115,12 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
 
     public bool ShowFullForm { get; set; }
     public bool IsOnline { get; private set; }
+    public bool IsOffline => !IsOnline;
     public bool IsBusy { get; private set; }
-    public bool ShowQuick => !IsOnline && !ShowFullForm;
-    public bool ShowForm => !IsOnline && ShowFullForm;
+    public bool ShowSettings { get; set; }
+    public bool ShowQuick => !ShowSettings && !IsOnline && !ShowFullForm;
+    public bool ShowForm => !ShowSettings && !IsOnline && ShowFullForm;
+    public bool ShowConsole => !ShowSettings && IsOnline;
     public string ConnectText => IsBusy ? "Connexion…" : "Se connecter";
     public string Error { get; private set; } = "";
     public bool HasError => Error.Length > 0;
@@ -289,6 +302,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     {
         Error = error;
         ShowFullForm = true;
+        ShowSettings = false;
     }
 
     private void FollowConnection()
@@ -419,7 +433,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         if (SofcomKeys.IsCapturing) return;
         TalkKeyText = "Appuie…";
         ShowNotice("Appuie sur la touche ou le bouton voulu. Échap pour ne rien mettre.");
-        SofcomKeys.Capture(InputBinding.Ptt, ReloadTalkKey);
+        SofcomKeys.Capture(InputBinding.Ptt, ReloadKeys);
     }
 
     public void ReloadKeys()
@@ -427,6 +441,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         if (SofcomKeys.IsCapturing) return;
         ReloadTalkKey();
         foreach (var channel in Channels) channel.ReloadKey();
+        Options.ReloadKeys();
     }
 
     private void ReloadTalkKey()

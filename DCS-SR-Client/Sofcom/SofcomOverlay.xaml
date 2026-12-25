@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="SOFCOM Radio, réduit"
         Width="330"
+        Icon="logo.ico"
         SizeToContent="Height"
         AllowsTransparency="True"
         Background="Transparent"
