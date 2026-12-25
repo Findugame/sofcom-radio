@@ -26,6 +26,12 @@ public class SofcomChannel
     [JsonPropertyName("modulation")]
     public string Modulation { get; set; } = "AM";
 
+    /// <summary>In the chart: under this channel (1 to 10), 0 at the top, -1 aside. See SofcomTree.</summary>
+    [JsonPropertyName("sous")]
+    public int? Parent { get; set; }
+
+    [JsonPropertyName("rang")] public int Rank { get; set; }
+
     [JsonIgnore] public bool IsFm => string.Equals(Modulation, "FM", StringComparison.OrdinalIgnoreCase);
 }
 
@@ -33,6 +39,11 @@ public class SofcomProfile
 {
     [JsonPropertyName("nom")] public string Name { get; set; } = "";
     [JsonPropertyName("verrouille")] public bool Locked { get; set; }
+
+    /// <summary>The boxes of the chart cannot be moved, the frequencies still can be changed.</summary>
+    [JsonPropertyName("places_verrouillees")]
+    public bool PlacesLocked { get; set; }
+
     [JsonPropertyName("canaux")] public List<SofcomChannel> Channels { get; set; } = new();
 
     public SofcomProfile Copy(string name)
@@ -40,8 +51,12 @@ public class SofcomProfile
         return new SofcomProfile
         {
             Name = name,
+            PlacesLocked = PlacesLocked,
             Channels = Channels.Select(c => new SofcomChannel
-                { Name = c.Name, Frequency = c.Frequency, Modulation = c.Modulation }).ToList()
+                {
+                    Name = c.Name, Frequency = c.Frequency, Modulation = c.Modulation, Parent = c.Parent,
+                    Rank = c.Rank
+                }).ToList()
         };
     }
 }
@@ -110,6 +125,7 @@ public class SofcomProfiles
         if (isFirstTime) Profiles.Add(SofcomImport.FindProfile() ?? CreateExample());
 
         Current = Profiles.FirstOrDefault(p => p.Name == currentName) ?? Profiles[0];
+        SofcomTree.Guess(Current);
         if (isFirstTime) Save();
         BuildRadios();
     }
@@ -182,6 +198,35 @@ public class SofcomProfiles
         Save();
     }
 
+    /// <summary>Adds a channel, or empties it with a frequency of 0.</summary>
+    public void SetChannel(int channel, string name, double frequency)
+    {
+        if (Current.Locked) return;
+        SetName(channel, name);
+        SetFrequency(channel, frequency);
+        Changed?.Invoke();
+    }
+
+    /// <summary>After SofcomTree changed the current profile.</summary>
+    public void SaveTree()
+    {
+        Save();
+        Changed?.Invoke();
+    }
+
+    public void SetPlacesLocked(bool locked)
+    {
+        Current.PlacesLocked = locked;
+        SaveTree();
+    }
+
+    /// <summary>Puts an earlier copy of the current profile back.</summary>
+    public void Restore(SofcomProfile copy)
+    {
+        AddOrReplace(copy);
+        Apply(copy);
+    }
+
     public void SetLocked(bool locked)
     {
         Current.Locked = locked;
@@ -251,12 +296,19 @@ public class SofcomProfiles
                 // SRS files have 11 radios, the first one is the intercom
                 foreach (var radio in radios.Skip(radios.Count > SofcomTalk.ChannelCount ? 1 : 0)
                              .Take(SofcomTalk.ChannelCount))
-                    profile.Channels.Add(FromSrsRadio(
+                {
+                    var channel = FromSrsRadio(
                         radio.TryGetProperty("name", out var name) ? name.GetString() : "",
                         radio.GetProperty("freq").GetDouble(),
                         radio.TryGetProperty("modulation", out var modulation)
                             ? (Modulation)modulation.GetInt32()
-                            : Modulation.AM));
+                            : Modulation.AM);
+
+                    // SRS ignores these two, so one file can serve both programs
+                    if (radio.TryGetProperty("sous", out var parent)) channel.Parent = parent.GetInt32();
+                    if (radio.TryGetProperty("rang", out var rank)) channel.Rank = rank.GetInt32();
+                    profile.Channels.Add(channel);
+                }
             }
             else
             {
@@ -316,6 +368,8 @@ public class SofcomProfiles
             channel.Modulation = channel.IsFm ? "FM" : "AM";
             channel.Frequency = IsValid(channel.Frequency) ? Math.Round(channel.Frequency, 3) : 0;
         }
+
+        SofcomTree.Guess(profile);
     }
 
     private static SofcomChannel FromSrsRadio(string name, double frequencyHz, Modulation modulation)

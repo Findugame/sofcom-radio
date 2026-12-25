@@ -48,6 +48,14 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
             .Select(i => new SofcomChannelViewModel(i, this)).ToList();
 
         Options = new SofcomOptionsViewModel(this);
+        Tree = new SofcomTreeViewModel(this);
+        ShowTree = Settings.ShowTree;
+        SwitchViewCommand = new DelegateCommand(() =>
+        {
+            ShowTree = !ShowTree;
+            Settings.ShowTree = ShowTree;
+            Settings.Save();
+        });
         ShowSettingsCommand = new DelegateCommand(() =>
         {
             Options.ReloadKeys();
@@ -82,9 +90,11 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     public SofcomSettings Settings { get; }
     public List<SofcomChannelViewModel> Channels { get; }
     public SofcomOptionsViewModel Options { get; }
+    public SofcomTreeViewModel Tree { get; }
 
     public ICommand ConnectCommand { get; }
     public ICommand ShowSettingsCommand { get; }
+    public ICommand SwitchViewCommand { get; }
     public ICommand HideSettingsCommand { get; }
     public ICommand DisconnectCommand { get; }
     public ICommand ShowFormCommand { get; }
@@ -121,6 +131,9 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     public bool ShowQuick => !ShowSettings && !IsOnline && !ShowFullForm;
     public bool ShowForm => !ShowSettings && !IsOnline && ShowFullForm;
     public bool ShowConsole => !ShowSettings && IsOnline;
+    public bool ShowTree { get; private set; }
+    public bool ShowStrips => !ShowTree;
+    public string SwitchViewText => ShowTree ? "Console" : "Organigramme";
     public string ConnectText => IsBusy ? "Connexion…" : "Se connecter";
     public string Error { get; private set; } = "";
     public bool HasError => Error.Length > 0;
@@ -370,6 +383,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
             RefreshMic();
 
             foreach (var channel in Channels) channel.Refresh();
+            Tree.Refresh();
 
             IsVoiceReady = Srs.IsVoIPConnected;
             OnlineText = IsVoiceReady ? $"{Srs.Clients.Total} en ligne" : "Voix en attente";
@@ -477,6 +491,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         NotifyPropertyChanged(nameof(IsLocked));
         NotifyPropertyChanged(nameof(IsUnlocked));
         foreach (var channel in Channels) channel.ReloadProfile();
+        Tree.OnProfileChanged();
     }
 
     private void ToggleLock()

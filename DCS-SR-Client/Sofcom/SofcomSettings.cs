@@ -61,6 +61,7 @@ public class SofcomSettings
     public int SelectedServer { get; set; }
     public bool AutoConnect { get; set; }
     public bool HasConnected { get; set; }
+    public bool ShowTree { get; set; }
 
     public static SofcomSettings Load()
     {

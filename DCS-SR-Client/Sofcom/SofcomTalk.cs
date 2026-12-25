@@ -25,11 +25,20 @@ public static class SofcomTalk
     /// <summary>Channels the keys are asking for right now.</summary>
     public static int Pressed => _pressed;
 
+    public static int ArmedMask => _armed;
     public static int ArmedCount => BitOperations.PopCount((uint)_armed);
 
     public static bool IsArmed(int channel)
     {
         return (_armed & (1 << channel)) != 0;
+    }
+
+    public static void SetArmedMask(int mask)
+    {
+        lock (_lock)
+        {
+            if (BitOperations.PopCount((uint)mask) <= MaxChannels) _armed = mask;
+        }
     }
 
     /// <returns>false when three channels are already armed</returns>

@@ -192,6 +192,11 @@ public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessa
     // Enter confirms a frequency or a name, Escape gives the old one back
     private void Field_KeyDown(object sender, KeyEventArgs e)
     {
+        ConfirmField(sender, e);
+    }
+
+    public static void ConfirmField(object sender, KeyEventArgs e)
+    {
         if (sender is not TextBox box) return;
         var binding = box.GetBindingExpression(TextBox.TextProperty);
 

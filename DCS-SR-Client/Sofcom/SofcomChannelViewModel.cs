@@ -31,6 +31,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     public ICommand KeyCommand { get; }
 
     public bool IsUsed { get; private set; }
+    public bool IsSelected { get; private set; }
     public bool IsArmed { get; private set; }
     public bool IsMuted { get; private set; }
     public bool IsTransmitting { get; private set; }
@@ -74,7 +75,9 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
                     $"Fréquence refusée : tape un nombre de {SofcomProfiles.MinFrequency} à {SofcomProfiles.MaxFrequency}.");
 
             NotifyPropertyChanged(nameof(Frequency));
+            var wasUsed = IsUsed;
             Refresh();
+            if (wasUsed != IsUsed) _parent.Tree.OnProfileChanged();
         }
     }
 
@@ -119,6 +122,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         if (!IsUsed && SofcomTalk.IsArmed(Number)) SofcomTalk.SetArmed(Number, false);
 
         PushVolume();
+        IsSelected = _parent.Tree?.Selected == this;
         IsArmed = SofcomTalk.IsArmed(Number);
         IsTransmitting = IsUsed && state.RadioSendingState.IsSending && (SofcomTalk.Pressed & (1 << Number)) != 0;
 

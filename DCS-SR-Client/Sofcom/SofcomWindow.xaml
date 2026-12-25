@@ -351,17 +351,23 @@
                                 DockPanel.Dock="Right"
                                 Style="{StaticResource SfButton}" />
                         <Button Margin="8,0,0,0"
+                                Command="{Binding SwitchViewCommand}"
+                                Content="{Binding SwitchViewText}"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource SfButton}" />
+                        <Button Margin="8,0,0,0"
                                 Click="Reduce_Click"
                                 Content="Réduire"
                                 DockPanel.Dock="Right"
                                 Style="{StaticResource SfButton}" />
                         <Button x:Name="ProfileButton"
-                                MaxWidth="260"
+                                MaxWidth="200"
                                 Margin="8,0,0,0"
                                 Click="Profile_Click"
-                                Content="{Binding ProfileText}"
                                 DockPanel.Dock="Right"
-                                Style="{StaticResource SfButton}" />
+                                Style="{StaticResource SfButton}">
+                            <TextBlock Text="{Binding ProfileText}" TextTrimming="CharacterEllipsis" />
+                        </Button>
                         <TextBlock Margin="0,0,6,0"
                                    VerticalAlignment="Center"
                                    DockPanel.Dock="Right"
@@ -433,8 +439,11 @@
                     </DockPanel>
                 </Border>
 
+                <sofcom:SofcomTreeView Grid.Row="1" Visibility="{Binding ShowTree, Converter={StaticResource SfVisible}}" />
+
                 <ItemsControl Grid.Row="1"
                               Margin="13,14,13,10"
+                              Visibility="{Binding ShowStrips, Converter={StaticResource SfVisible}}"
                               ItemsSource="{Binding Channels}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
