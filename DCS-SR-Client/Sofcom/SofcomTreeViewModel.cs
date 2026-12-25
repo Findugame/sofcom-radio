@@ -7,14 +7,14 @@ using Ciribob.DCS.SimpleRadio.Standalone.Common.Helpers;
 
 namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 
-/// <summary>"Tout RED": talk on a channel and the ones under it with one click.</summary>
+/// <summary>"ALL RED": talk on a channel and the ones under it with one click.</summary>
 public class SofcomGroup : PropertyChangedBaseClass
 {
     private readonly int _mask;
 
     public SofcomGroup(string leader, IEnumerable<int> channels)
     {
-        Text = $"Tout {leader}";
+        Text = $"ALL {leader}";
         _mask = channels.Aggregate(0, (mask, n) => mask | (1 << n));
         ToggleCommand = new DelegateCommand(() =>
         {

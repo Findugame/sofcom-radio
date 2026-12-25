@@ -40,10 +40,12 @@
                                        TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                         <DockPanel Grid.Row="1">
-                            <Button Width="80"
+                            <Button Width="94"
                                     MinHeight="30"
                                     Command="{Binding ToggleTalkCommand}"
-                                    Content="{Binding TalkText}"
+                                    Content="{Binding}"
+                                    ContentTemplate="{StaticResource SfTalkSmall}"
+                                    ToolTip="{Binding TalkHelp}"
                                     DockPanel.Dock="Right"
                                     FontSize="13"
                                     Style="{StaticResource SfTalk}" />
@@ -64,7 +66,7 @@
                         <Setter TargetName="Status" Property="Foreground" Value="{StaticResource SfSand}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding IsTransmitting}" Value="True">
-                        <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource SfText}" />
+                        <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource SfAlert}" />
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>
@@ -217,7 +219,9 @@
                 <Button Grid.Column="4"
                         Margin="8,0,0,0"
                         Command="{Binding ToggleMuteCommand}"
-                        Content="{Binding MuteText}"
+                        Content="{Binding}"
+                        ContentTemplate="{StaticResource SfListen}"
+                        ToolTip="{Binding MuteHelp}"
                         Style="{StaticResource SfButton}" />
                 <Button Grid.Column="5"
                         Margin="8,0,0,0"

@@ -491,7 +491,7 @@
                                                 <Setter Property="BorderBrush" Value="{StaticResource SfSand}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding IsTransmitting}" Value="True">
-                                                <Setter Property="BorderBrush" Value="{StaticResource SfText}" />
+                                                <Setter Property="BorderBrush" Value="{StaticResource SfAlert}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -554,13 +554,17 @@
                                     <Button MinHeight="62"
                                             Margin="0,6,0,0"
                                             Command="{Binding ToggleTalkCommand}"
-                                            Content="{Binding TalkText}"
+                                            Content="{Binding}"
+                                            ContentTemplate="{StaticResource SfTalkBig}"
+                                            ToolTip="{Binding TalkHelp}"
                                             DockPanel.Dock="Bottom"
                                             Style="{StaticResource SfTalk}" />
                                     <Button Margin="0,6,0,0"
                                             Padding="2,0"
                                             Command="{Binding ToggleMuteCommand}"
-                                            Content="{Binding MuteText}"
+                                            Content="{Binding}"
+                                            ContentTemplate="{StaticResource SfListen}"
+                                            ToolTip="{Binding MuteHelp}"
                                             DockPanel.Dock="Bottom"
                                             FontSize="14">
                                         <Button.Style>
