@@ -77,7 +77,8 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         DeleteProfileCommand = new DelegateCommand(SofcomProfiles.Instance.DeleteCurrent);
         LockProfileCommand = new DelegateCommand(ToggleLock);
 
-        SofcomProfiles.Instance.Changed += OnProfileChanged;
+        // raised from the network thread at every connection
+        SofcomProfiles.Instance.Changed += () => OnUi(OnProfileChanged);
         EventBus.Instance.SubscribeOnUIThread(this);
         ReloadTalkKey();
 
@@ -198,9 +199,19 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     {
         // SRS sends this when the server says no to the password
         if (_stage == Stage.Authenticating)
-            return DisconnectAsync("Le serveur refuse le mot de passe.");
+            OnUi(() => _ = DisconnectAsync("Le serveur refuse le mot de passe."));
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    ///     Despite its name, SubscribeOnUIThread runs the handlers on the thread that sent the message.
+    /// </summary>
+    public static void OnUi(System.Action action)
+    {
+        var dispatcher = System.Windows.Application.Current.Dispatcher;
+        if (dispatcher.CheckAccess()) action();
+        else dispatcher.InvokeAsync(action);
     }
 
     public async Task StartAsync()
