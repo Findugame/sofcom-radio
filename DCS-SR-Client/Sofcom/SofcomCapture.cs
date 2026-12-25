@@ -65,7 +65,7 @@ public static class SofcomCapture
             var menu = (Popup)w.FindName("ProfileMenu"); menu.StaysOpen = true; menu.IsOpen = true;
             await Shot((FrameworkElement)menu.Child, "5-profils"); menu.IsOpen = false;
             var o = new SofcomOverlay(vm, () => { }); o.Show();
-            await Shot(o, "6-reduit"); o.Close();
+            Set(ch[1], "IsReceiving", true); Set(ch[1], "Status", "Un pseudo vraiment très long"); Set(ch[0], "IsReceiving", true); Set(ch[0], "Status", "Kestrel"); Set(ch[2], "IsTransmitting", true); await Shot(o, "6-reduit"); o.Close();
 
             var m = SofcomProfiles.Instance;
             ch[0].Frequency = "300"; _log.WriteLine("verrou garde 251: " + ch[0].Frequency);
