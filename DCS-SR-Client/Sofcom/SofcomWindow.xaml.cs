@@ -36,6 +36,7 @@ public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessa
         var cap = Environment.GetEnvironmentVariable("SOFCOM_CAPTURE");
         if (cap != null) SofcomCapture.Prepare(cap);
         InitializeComponent();
+        Title = $"SOFCOM Radio {SofcomInfo.Version}";
 
         Images.Init();
         Sounds.Init();
