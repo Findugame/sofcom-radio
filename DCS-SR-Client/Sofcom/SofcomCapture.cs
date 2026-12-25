@@ -84,7 +84,9 @@ public static class SofcomCapture
             _log.WriteLine("oreilles " + PanOf(Common.Settings.ProfileSettingsKeys.Radio3Channel) + " " + PanOf(Common.Settings.ProfileSettingsKeys.Radio4Channel) + " " + PanOf(Common.Settings.ProfileSettingsKeys.Radio5Channel) + " " + PanOf(Common.Settings.ProfileSettingsKeys.Radio1Channel));
             vm.Tree.Selected = vm.Channels[2]; await Shot(w, "1-connecte");
             var tm = (DispatcherTimer)typeof(SofcomViewModel).GetField("_timer", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(vm)!; tm.Stop();
-            vm.SwitchViewCommand.Execute(null); Set(vm.Channels[0], "IsReceiving", true); Set(vm.Channels[0], "Status", "Kestrel"); await Shot(w, "2-console"); Set(vm.Channels[0], "IsReceiving", false); vm.SwitchViewCommand.Execute(null); tm.Start();
+            vm.SwitchViewCommand.Execute(null); Set(vm.Channels[0], "IsReceiving", true); Set(vm.Channels[0], "Status", "Kestrel"); SofcomTalk.SetArmedMask(6); vm.Channels[4].ToggleMuteCommand.Execute(null); foreach (var c in vm.Channels) c.Refresh(); Set(vm.Channels[0], "IsReceiving", true); Set(vm.Channels[0], "Status", "Kestrel"); Set(vm.Channels[2], "IsTransmitting", true); await Shot(w, "2-console");
+            vm.SwitchViewCommand.Execute(null); await Shot(w, "3-arbre"); vm.SwitchViewCommand.Execute(null);
+            var ov = new SofcomOverlay(vm, () => { }); ov.Show(); await Shot(ov, "4-reduit"); ov.Close(); vm.Channels[4].ToggleMuteCommand.Execute(null); Set(vm.Channels[0], "IsReceiving", false); vm.SwitchViewCommand.Execute(null); tm.Start();
             P.SetFrequency(3, 299.5); await Task.Delay(500); _log.WriteLine("RED change: " + live.radios[3].freq / 1e6);
             vm.Channels[1].Volume = 30; await Task.Delay(300); _log.WriteLine("volume SQUAD " + live.radios[2].volume);
             for (var k = 0; k < 2; k++) { await Task.Run(() => Common.Network.Singletons.EventBus.Instance.PublishOnUIThreadAsync(new Singletons.ToogleAwacsRadioOverlayMessage())); await Task.Delay(900); _log.WriteLine("touche fenetre: reduite " + Application.Current.Windows.OfType<SofcomOverlay>().Any(o => o.IsVisible) + " grande " + w.IsVisible); }
