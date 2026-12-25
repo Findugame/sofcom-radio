@@ -1,0 +1,35 @@
+# Publishes the version written in DCS-SR-Client/Sofcom/SofcomInfo.cs when the "publication" branch moves.
+# Every installed radio then finds it by itself, see DCS-SR-Client/Sofcom/SofcomUpdate.cs.
+name: SOFCOM release
+
+on:
+  push:
+    branches: [publication]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2025
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+    - name: Build
+      run: ./publish-sofcom.ps1
+    - name: Publish
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        $ErrorActionPreference = "Stop"
+        $version = [regex]::Match((Get-Content "DCS-SR-Client/Sofcom/SofcomInfo.cs" -Raw), 'Version = "([\d.]+)"').Groups[1].Value
+        New-Item -ItemType Directory release | Out-Null
+        Copy-Item "install-build/SOFCOM-Radio-$version-Installation.exe" "release/SOFCOM-Radio-Installation.exe"
+        $hash = (Get-FileHash "release/SOFCOM-Radio-Installation.exe" -Algorithm SHA256).Hash
+        @{ version = $version; sha256 = $hash } | ConvertTo-Json | Set-Content "release/version.json"
+        gh release create "radio-v$version" release/SOFCOM-Radio-Installation.exe release/version.json `
+          --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --latest `
+          --title "SOFCOM Radio $version" --notes-file Installer-SOFCOM/nouveautes.md
+        if ($LastExitCode -ne 0) { exit 1 }

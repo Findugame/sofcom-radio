@@ -98,6 +98,12 @@ public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessa
         Close();
     }
 
+    private void Update_Click(object sender, RoutedEventArgs e)
+    {
+        _viewModel.PrepareUpdate();
+        Close();
+    }
+
     private void Minimise_Click(object sender, RoutedEventArgs e)
     {
         WindowState = WindowState.Minimized;
