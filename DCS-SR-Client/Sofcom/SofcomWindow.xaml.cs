@@ -34,6 +34,7 @@ public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessa
         GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
 
         InitializeComponent();
+        Title = $"SOFCOM Radio {SofcomInfo.Version}";
 
         Images.Init();
         Sounds.Init();

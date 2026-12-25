@@ -55,6 +55,12 @@
                        DockPanel.Dock="Left"
                        RenderOptions.BitmapScalingMode="HighQuality"
                        Source="logo.png" />
+                <TextBlock Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           DockPanel.Dock="Left"
+                           FontSize="13"
+                           Foreground="{StaticResource SfDim}"
+                           Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" />
                 <Button Click="Close_Click"
                         Content="&#xE8BB;"
                         DockPanel.Dock="Right"

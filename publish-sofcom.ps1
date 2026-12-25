@@ -1,4 +1,4 @@
-# Builds SOFCOM Radio and its installer: install-build/SOFCOM-Radio-Installation.exe
+# Builds SOFCOM Radio and its installer: install-build/SOFCOM-Radio-<version>-Installation.exe
 param(
     [string]$VersionPrefix = "2.4.1.0" # version of SRS this copy is based on
 )

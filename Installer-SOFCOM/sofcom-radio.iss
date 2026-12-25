@@ -26,7 +26,7 @@ SetupIconFile=..\DCS-SR-Client\Sofcom\logo.ico
 UninstallDisplayIcon={app}\SOFCOM Radio.exe
 UninstallDisplayName=SOFCOM Radio
 OutputDir=..\install-build
-OutputBaseFilename=SOFCOM-Radio-Installation
+OutputBaseFilename=SOFCOM-Radio-{#AppVersion}-Installation
 Compression=lzma2/max
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
@@ -135,15 +135,32 @@ begin
   end;
 end;
 
+function IsRadioOpen(): Boolean;
+var
+  Code: Integer;
+begin
+  Result := Exec(ExpandConstant('{sys}\cmd.exe'),
+                 '/C tasklist /FI "IMAGENAME eq SOFCOM Radio.exe" | find /I "SOFCOM Radio.exe"', '', SW_HIDE,
+                 ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  CloseRadio();
   Result := '';
+  CloseRadio();
+  { a radio started as administrator can only be closed by an administrator }
+  if IsRadioOpen() then
+  begin
+    RunAsAdmin('taskkill /F /IM "SOFCOM Radio.exe" & ping -n 2 127.0.0.1 >nul');
+    if IsRadioOpen() then
+      Result := 'La radio est encore ouverte. Ferme-la, puis relance cette installation.';
+  end;
 end;
 
 function InitializeUninstall(): Boolean;
 begin
   CloseRadio();
+  if IsRadioOpen() then RunAsAdmin('taskkill /F /IM "SOFCOM Radio.exe" & ping -n 2 127.0.0.1 >nul');
   Result := True;
 end;
 
