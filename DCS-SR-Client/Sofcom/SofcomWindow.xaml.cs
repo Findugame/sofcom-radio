@@ -25,6 +25,8 @@ public partial class SofcomWindow : Window
     {
         GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
 
+        var cap = Environment.GetEnvironmentVariable("SOFCOM_CAPTURE");
+        if (cap != null) SofcomCapture.Prepare(cap);
         InitializeComponent();
 
         Images.Init();
@@ -43,7 +45,7 @@ public partial class SofcomWindow : Window
             if (e.PropertyName == nameof(SofcomViewModel.IsOnline) && !_viewModel.IsOnline) CloseOverlay();
         };
 
-        Loaded += async (_, _) => await _viewModel.StartAsync();
+        Loaded += async (_, _) => { if (cap != null) await SofcomCapture.RunAsync(this, _viewModel); else await _viewModel.StartAsync(); };
     }
 
     private void PlaceOnScreen()
