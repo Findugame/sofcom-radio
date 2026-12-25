@@ -115,26 +115,26 @@ public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessa
     }
 
     /// <summary>The show/hide key. SRS repeats the message for as long as the key is held.</summary>
-    private Task ToggleOverlay()
+    private void ToggleOverlay()
     {
         var held = DateTime.Now.Ticks - _lastToggle < TimeSpan.TicksPerMillisecond * 300;
         _lastToggle = DateTime.Now.Ticks;
-        if (held || !_viewModel.IsOnline) return Task.CompletedTask;
+        if (held || !_viewModel.IsOnline) return;
 
         if (_overlay is { IsVisible: true }) _overlay.Hide();
         else ShowOverlay();
-
-        return Task.CompletedTask;
     }
 
     public Task HandleAsync(ToogleAwacsRadioOverlayMessage message, CancellationToken cancellationToken)
     {
-        return ToggleOverlay();
+        SofcomViewModel.OnUi(ToggleOverlay);
+        return Task.CompletedTask;
     }
 
     public Task HandleAsync(ToggleSingleStackRadioOverlayMessage message, CancellationToken cancellationToken)
     {
-        return ToggleOverlay();
+        SofcomViewModel.OnUi(ToggleOverlay);
+        return Task.CompletedTask;
     }
 
     private void CloseOverlay()
