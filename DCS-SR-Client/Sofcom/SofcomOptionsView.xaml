@@ -223,7 +223,15 @@
                     <CheckBox Style="{StaticResource Option}" Content="Me connecter tout seul au démarrage" IsChecked="{Binding Options.AutoConnect}" />
                     <CheckBox Style="{StaticResource Option}" Content="Lancer en administrateur" IsChecked="{Binding Options.RunAsAdmin}" />
                     <TextBlock Style="{StaticResource Hint}" Text="À cocher si tes touches ne marchent pas dans le jeu. Relance ensuite la radio." />
-                    <TextBlock Style="{StaticResource Heading}" Margin="0,18,0,14" Text="Désinstaller" />
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,18,0,14" Text="Mises à jour" />
+                    <DockPanel LastChildFill="False">
+                        <Button Command="{Binding Options.CheckUpdateCommand}" Content="Vérifier" Style="{StaticResource SfButton}" />
+                        <TextBlock Margin="14,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{StaticResource SfDim}"
+                                   Text="{Binding Update.StatusText}" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,24,0,14" Text="Désinstaller" />
                     <Button HorizontalAlignment="Left"
                             Command="{Binding Options.UninstallCommand}"
                             Content="Désinstaller la radio"

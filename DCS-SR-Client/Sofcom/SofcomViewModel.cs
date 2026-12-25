@@ -35,6 +35,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     private long _stageSince;
     private SofcomServer _selectedServer;
     private Stage _stage = Stage.Idle;
+    private bool _reopenAfterUpdate;
     private long _unlockUntil;
 
     public SofcomViewModel(MainWindowViewModel srs)
@@ -92,6 +93,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     public List<SofcomChannelViewModel> Channels { get; }
     public SofcomOptionsViewModel Options { get; }
     public SofcomTreeViewModel Tree { get; }
+    public SofcomUpdate Update { get; } = new();
 
     public ICommand ConnectCommand { get; }
     public ICommand ShowSettingsCommand { get; }
@@ -214,8 +216,16 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         else dispatcher.InvokeAsync(action);
     }
 
+    /// <summary>The window closes, the installer runs, the radio comes back.</summary>
+    public void PrepareUpdate()
+    {
+        _reopenAfterUpdate = true;
+    }
+
     public async Task StartAsync()
     {
+        Update.Start();
+
         var host = Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("-host="));
         if (host != null) SelectedServer.Address = host["-host=".Length..];
 
@@ -225,6 +235,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     public void Close()
     {
         _timer.Stop();
+        Update.Install(_reopenAfterUpdate);
         SaveSettings();
         Srs.OnClosing();
     }

@@ -46,7 +46,27 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="32" />
                 <RowDefinition />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
+
+            <!--  A new version was downloaded  -->
+            <Border Grid.Row="2"
+                    Padding="18,8"
+                    Background="{StaticResource SfSand}"
+                    Visibility="{Binding Update.IsReady, Converter={StaticResource SfVisible}}">
+                <DockPanel>
+                    <Button MinHeight="34"
+                            Click="Update_Click"
+                            Content="Installer maintenant"
+                            DockPanel.Dock="Right"
+                            Style="{StaticResource SfButton}" />
+                    <TextBlock VerticalAlignment="Center"
+                               FontFamily="{StaticResource SfFontBold}"
+                               Foreground="{StaticResource SfInk}"
+                               Text="{Binding Update.ReadyText, Mode=OneWay}"
+                               TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </Border>
 
             <DockPanel Background="{StaticResource SfPanel}" LastChildFill="False">
                 <Image Width="18"

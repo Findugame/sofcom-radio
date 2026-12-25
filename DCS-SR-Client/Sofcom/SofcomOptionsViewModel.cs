@@ -72,6 +72,7 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
 
         SrsWindowCommand = new DelegateCommand(() => OpenSrsWindow?.Invoke());
         UninstallCommand = new DelegateCommand(() => Uninstall?.Invoke());
+        CheckUpdateCommand = new DelegateCommand(async () => await parent.Update.CheckAsync());
         OpenFolderCommand = new DelegateCommand(() => Open(SofcomSettings.Folder));
         SourceCommand = new DelegateCommand(() => Open("https://github.com/Findugame/sofcom-radio"));
     }
@@ -85,6 +86,7 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
     public ICommand UninstallCommand { get; }
     public ICommand OpenFolderCommand { get; }
     public ICommand SourceCommand { get; }
+    public ICommand CheckUpdateCommand { get; }
 
     public string VersionText => SofcomInfo.Text;
     public bool CanUninstall => File.Exists(SofcomInfo.UninstallerPath);

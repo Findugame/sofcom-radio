@@ -38,7 +38,7 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 
 [Tasks]
 Name: "bureau"; Description: "Mettre un raccourci sur le Bureau"
-Name: "remplacer"; Description: "Remplacer SRS (tes touches, ton serveur et tes canaux sont repris ; SRS revient si tu désinstalles)"; Check: SrsFound
+Name: "remplacer"; Description: "Remplacer SRS (tes touches, ton serveur et tes canaux sont repris ; SRS revient si tu désinstalles)"; Check: SrsFound and not IsUpdate
 
 [Files]
 Source: "..\sofcom-build\*"; DestDir: "{app}"; Excludes: "SR-ClientRadio.exe,*.pdb,*.so"; Flags: ignoreversion recursesubdirs
@@ -51,6 +51,8 @@ Name: "{autodesktop}\SOFCOM Radio"; Filename: "{app}\SOFCOM Radio.exe"; WorkingD
 
 [Run]
 Filename: "{app}\SOFCOM Radio.exe"; WorkingDir: "{app}"; Description: "Ouvrir SOFCOM Radio"; Flags: nowait postinstall skipifsilent
+; started by the radio itself, see SofcomUpdate.cs
+Filename: "{app}\SOFCOM Radio.exe"; WorkingDir: "{app}"; Flags: nowait; Check: MustReopen
 
 [UninstallDelete]
 Type: files; Name: "{app}\clientlog*.txt"
@@ -67,6 +69,16 @@ begin
   Result := RemoveBackslashUnlessRoot(Result);
   { this path goes into a command line run as administrator }
   if (Pos('"', Result) > 0) or (Pos('%', Result) > 0) then Result := '';
+end;
+
+function IsUpdate(): Boolean;
+begin
+  Result := ExpandConstant('{param:MAJ|}') <> '';
+end;
+
+function MustReopen(): Boolean;
+begin
+  Result := ExpandConstant('{param:MAJ|}') = 'ouvrir';
 end;
 
 function SrsFound(): Boolean;
@@ -147,6 +159,8 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
+  { the radio is closing by itself }
+  if IsUpdate() then Sleep(3000);
   CloseRadio();
   { a radio started as administrator can only be closed by an administrator }
   if IsRadioOpen() then
