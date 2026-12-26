@@ -67,6 +67,7 @@ public class SofcomSettings
     public double[] Volumes { get; set; }
     public bool[] Muted { get; set; }
     public int ArmedChannels { get; set; } = 1 << 1;
+    public bool KeysChooseChannel { get; set; }
 
     public static SofcomSettings Load()
     {

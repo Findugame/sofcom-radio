@@ -43,6 +43,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     public string Talker => IsReceiving ? Status : "";
     public string KeyText { get; private set; }
     public string KeyLabel { get; private set; }
+    public string KeyHelp { get; private set; }
 
     public string TalkText => IsTransmitting ? "HOT MIC" : IsArmed ? "ARMED" : "SAFE";
     public string MuteText => IsMuted ? "SILENT" : "LISTEN";
@@ -155,6 +156,9 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         var key = SofcomKeys.Describe(SofcomKeys.ForChannel(Number));
         KeyText = key ?? "Touche";
         KeyLabel = key == null ? "Choisir une touche" : $"Touche : {key}";
+        KeyHelp = SofcomTalk.KeysChoose
+            ? "Touche pour passer sur ce canal. Tu parles ensuite avec ta touche pour parler."
+            : "Touche pour parler sur ce canal seulement.";
     }
 
     private void RememberLevel()

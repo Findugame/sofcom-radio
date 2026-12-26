@@ -586,7 +586,7 @@
                                             DockPanel.Dock="Bottom"
                                             FontSize="13"
                                             Style="{StaticResource SfButton}"
-                                            ToolTip="Touche pour parler sur ce canal seulement">
+                                            ToolTip="{Binding KeyHelp}">
                                         <TextBlock Text="{Binding KeyText}" TextTrimming="CharacterEllipsis" />
                                     </Button>
                                     <Slider AutomationProperties.Name="Volume"

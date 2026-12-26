@@ -65,10 +65,12 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
         Keys = new List<SofcomKeyRow>
         {
             new(() => "Parler sur les canaux choisis", InputBinding.Ptt, parent),
+            new(() => "Passer au canal suivant", InputBinding.NextRadio, parent),
+            new(() => "Passer au canal précédent", InputBinding.PreviousRadio, parent),
             new(() => "Montrer ou cacher la fenêtre réduite", InputBinding.AwacsOverlayToggle, parent)
         };
-        Keys.AddRange(Enumerable.Range(1, SofcomTalk.ChannelCount).Select(i =>
-            new SofcomKeyRow(() => ChannelLabel(i), SofcomKeys.ForChannel(i), parent)));
+        ChannelKeys = Enumerable.Range(1, SofcomTalk.ChannelCount).Select(i =>
+            new SofcomKeyRow(() => ChannelLabel(i), SofcomKeys.ForChannel(i), parent)).ToList();
 
         SrsWindowCommand = new DelegateCommand(() => OpenSrsWindow?.Invoke());
         UninstallCommand = new DelegateCommand(() => Uninstall?.Invoke());
@@ -82,6 +84,7 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
     public Action Uninstall { get; set; }
 
     public List<SofcomKeyRow> Keys { get; }
+    public List<SofcomKeyRow> ChannelKeys { get; }
     public ICommand SrsWindowCommand { get; }
     public ICommand UninstallCommand { get; }
     public ICommand OpenFolderCommand { get; }
@@ -124,6 +127,34 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
     }
 
     // ---- keys ----
+
+    public bool KeysChoose
+    {
+        get => SofcomTalk.KeysChoose;
+        set => SetKeysChoose(value);
+    }
+
+    public bool KeysTalk
+    {
+        get => !SofcomTalk.KeysChoose;
+        set => SetKeysChoose(!value);
+    }
+
+    public string ChannelKeysHelp => SofcomTalk.KeysChoose
+        ? "La touche te met sur ce canal, et sur lui seul. Tu parles ensuite avec ta touche pour parler."
+        : "Tu parles sur ce canal tant que tu tiens la touche.";
+
+    private void SetKeysChoose(bool choose)
+    {
+        if (SofcomTalk.KeysChoose == choose) return;
+        SofcomTalk.KeysChoose = choose;
+        _parent.Settings.KeysChooseChannel = choose;
+        _parent.Settings.Save();
+        NotifyPropertyChanged(nameof(KeysChoose));
+        NotifyPropertyChanged(nameof(KeysTalk));
+        NotifyPropertyChanged(nameof(ChannelKeysHelp));
+        _parent.ReloadKeys();
+    }
 
     public double ReleaseDelay
     {
@@ -218,7 +249,7 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
 
     public void ReloadKeys()
     {
-        foreach (var key in Keys) key.Reload();
+        foreach (var key in Keys.Concat(ChannelKeys)) key.Reload();
     }
 
     private string ChannelLabel(int number)
