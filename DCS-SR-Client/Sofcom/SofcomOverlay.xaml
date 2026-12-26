@@ -49,6 +49,34 @@
                 </DockPanel>
             </Border>
 
+            <!--  A leader started the squad mode  -->
+            <Border Padding="12,8"
+                    Background="{StaticResource SfText}"
+                    Visibility="{Binding Squad.HasInvite, Mode=OneWay, Converter={StaticResource SfVisible}}">
+                <StackPanel>
+                    <TextBlock FontFamily="{StaticResource SfFontBold}"
+                               Foreground="{StaticResource SfInk}"
+                               Text="{Binding Squad.InviteText, Mode=OneWay}"
+                               TextWrapping="Wrap" />
+                    <UniformGrid Margin="0,6,0,0" Rows="1">
+                        <Button MinHeight="32"
+                                Margin="0,0,3,0"
+                                Background="{StaticResource SfSand}"
+                                Command="{Binding SquadModeCommand}"
+                                Content="Rejoindre"
+                                FontSize="13"
+                                Foreground="{StaticResource SfInk}"
+                                Style="{StaticResource SfButton}" />
+                        <Button MinHeight="32"
+                                Margin="3,0,0,0"
+                                Command="{Binding Squad.DeclineCommand}"
+                                Content="Non merci"
+                                FontSize="13"
+                                Style="{StaticResource SfButton}" />
+                    </UniformGrid>
+                </StackPanel>
+            </Border>
+
             <ItemsControl Margin="6,6,6,0" ItemsSource="{Binding Channels}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
