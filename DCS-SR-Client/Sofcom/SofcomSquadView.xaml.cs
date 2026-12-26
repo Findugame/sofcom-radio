@@ -108,14 +108,15 @@ public partial class SofcomSquadView : UserControl
 
     private static object Find(DependencyObject element)
     {
+        object found = null;
         for (; element is Visual; element = VisualTreeHelper.GetParent(element))
         {
-            // the buttons of a row keep working
+            // the buttons of a row keep working. Looked for first: what is inside a button also belongs to the row
             if (element is ButtonBase) return null;
-            if (element is FrameworkElement { DataContext: SofcomSquadPerson or SofcomSquadRow } found)
-                return found.DataContext;
+            if (found == null && element is FrameworkElement { DataContext: SofcomSquadPerson or SofcomSquadRow } part)
+                found = part.DataContext;
         }
 
-        return null;
+        return found;
     }
 }

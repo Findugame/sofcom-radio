@@ -93,6 +93,9 @@
                     <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
                         <Setter TargetName="Join" Property="Visibility" Value="Visible" />
                     </Trigger>
+                    <DataTrigger Binding="{Binding IsOffered}" Value="True">
+                        <Setter TargetName="Join" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
                     <DataTrigger Binding="{Binding CanJoin}" Value="False">
                         <Setter TargetName="Join" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
@@ -162,6 +165,9 @@
                     <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
                         <Setter TargetName="Lead" Property="Visibility" Value="Visible" />
                     </Trigger>
+                    <DataTrigger Binding="{Binding IsMe, Mode=OneWay}" Value="True">
+                        <Setter TargetName="Lead" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
                     <DataTrigger Binding="{Binding CanBeLeader}" Value="False">
                         <Setter TargetName="Lead" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
@@ -240,7 +246,7 @@
                             <ItemsControl Margin="-28,0,0,0" ItemsSource="{Binding Squad.Unplaced}" />
                             <TextBlock Margin="12,16,0,4"
                                        Foreground="{StaticResource SfDim}"
-                                       Text="Hors escouade, en mode Libre"
+                                       Text="Hors escouade, en mode Standard"
                                        Visibility="{Binding Squad.HasFree, Mode=OneWay, Converter={StaticResource SfVisible}}" />
                             <ItemsControl Margin="-28,0,0,0" ItemsSource="{Binding Squad.Free}" />
                         </StackPanel>

@@ -461,7 +461,7 @@
                                        FontFamily="{StaticResource SfFontTitle}"
                                        FontSize="19"
                                        Foreground="{StaticResource SfSand}"
-                                       Text="Mode Libre"
+                                       Text="Mode Standard"
                                        Visibility="{Binding IsFreeMode, Mode=OneWay, Converter={StaticResource SfVisible}}" />
                             <StackPanel Orientation="Horizontal" Visibility="{Binding IsSquadMode, Mode=OneWay, Converter={StaticResource SfVisible}}">
                                 <RadioButton Content="Liste" IsChecked="{Binding ShowList}" Style="{StaticResource SfTab}" />
@@ -479,7 +479,7 @@
                             <Button MinHeight="32"
                                     Margin="0,0,0,6"
                                     Command="{Binding FreeModeCommand}"
-                                    Content="Revenir en mode Libre"
+                                    Content="Revenir en mode Standard"
                                     DockPanel.Dock="Right"
                                     Style="{StaticResource SfButton}"
                                     Visibility="{Binding IsSquadMode, Mode=OneWay, Converter={StaticResource SfVisible}}" />

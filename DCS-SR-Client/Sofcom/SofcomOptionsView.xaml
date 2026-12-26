@@ -165,7 +165,7 @@
                     <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Touches" />
                     <ItemsControl ItemTemplate="{StaticResource KeyRow}" ItemsSource="{Binding Options.Keys}" />
 
-                    <TextBlock Style="{StaticResource Heading}" Margin="0,18,0,14" Text="La touche de chaque canal, en mode Libre" />
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,18,0,14" Text="La touche de chaque canal, en mode Standard" />
                     <UniformGrid Height="44" Rows="1">
                         <RadioButton Content="Parle sur le canal" FontSize="16" IsChecked="{Binding Options.KeysTalk}" Style="{StaticResource SfSegment}" />
                         <RadioButton Content="Choisit le canal" FontSize="16" IsChecked="{Binding Options.KeysChoose}" Style="{StaticResource SfSegment}" />

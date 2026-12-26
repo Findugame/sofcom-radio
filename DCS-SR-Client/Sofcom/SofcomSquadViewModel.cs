@@ -22,6 +22,9 @@ public class SofcomSquadRow : PropertyChangedBaseClass
     public bool IsFolded { get; init; }
     public bool IsMine { get; init; }
     public bool CanJoin => IsGroup && !IsMine;
+
+    /// <summary>I have no group yet: the button to take this one does not wait for the mouse.</summary>
+    public bool IsOffered { get; init; }
     public string FoldIcon => IsFolded ? "\uE76C" : "\uE70D";
     public ICommand FoldCommand { get; init; }
     public ICommand JoinCommand { get; init; }
@@ -330,9 +333,9 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
         MyLeadsText = mine.Leads.Length > 0 ? $"Chef de {mine.Leads}" : "";
         MyChannelsText = HasPlace
             ? "Ta place choisit ce que tu écoutes. Clique sur un casque pour écouter ou couper un canal."
-            : "Glisse ton nom dans un groupe. Tu écouteras les canaux de ce groupe.";
+            : "Clique sur « M'y mettre » à côté d'un groupe, ou glisse ton nom dessus. Tu écouteras les canaux de ce groupe.";
         var squad = SofcomTree.SquadOf(Profile, mine.Place);
-        RightsText = !SofcomTree.IsBoss(Profile, mine) ? "Les chefs peuvent placer les autres."
+        RightsText = !SofcomTree.IsBoss(Profile, mine) ? "Tu peux te placer toi-même où tu veux, et te nommer chef. Pour déplacer quelqu'un d'autre, il faut être chef."
             : squad == 0 ? "Tu peux placer tout le monde et nommer les chefs."
             : $"Tu es chef : tu peux placer les gens de {Profile.Channels[squad - 1].Name} et nommer les chefs.";
     }
@@ -358,6 +361,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
             CanFold = here.Count + children.Count > 0,
             IsFolded = isFolded,
             IsMine = here.Any(m => m.IsMe),
+            IsOffered = name.Length > 0 && _members.Any(m => m.IsMe && m.IsActive && m.Post.Place.Length == 0),
             FoldCommand = new DelegateCommand(() =>
             {
                 if (!_folded.Remove(name)) _folded.Add(name);
