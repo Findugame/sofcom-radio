@@ -34,6 +34,9 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     public ICommand KeyCommand { get; }
 
     public bool IsUsed { get; private set; }
+
+    /// <summary>false when the player's group does not use this channel</summary>
+    public bool IsOpen { get; private set; } = true;
     public bool IsSelected { get; private set; }
     public bool IsArmed { get; private set; }
     public bool IsMuted { get; private set; }
@@ -180,7 +183,8 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     {
         var state = ClientStateSingleton.Instance;
 
-        IsUsed = Channel.Frequency != 0;
+        IsOpen = SofcomSquad.Instance.IsOpen(Number);
+        IsUsed = Channel.Frequency != 0 && IsOpen;
         if (!IsUsed && SofcomTalk.IsArmed(Number)) SofcomTalk.SetArmed(Number, false);
 
         PushVolume();
@@ -194,7 +198,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         if (IsReceiving)
             Status = string.IsNullOrWhiteSpace(receiving.SentBy) ? "Quelqu'un parle" : receiving.SentBy;
         else if (!IsUsed)
-            Status = "Vide";
+            Status = IsOpen ? "Vide" : "";
         else if (IsMuted)
             Status = "SILENT";
         else

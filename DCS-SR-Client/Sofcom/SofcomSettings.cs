@@ -69,6 +69,13 @@ public class SofcomSettings
     public int ArmedChannels { get; set; } = 1 << 1;
     public bool KeysChooseChannel { get; set; }
 
+    /// <summary>0 console, 1 chart, 2 squad. Null in the files of older versions.</summary>
+    public int? View { get; set; }
+
+    // the group, to come back to it after a crash in the middle of an operation
+    public string Place { get; set; } = "";
+    public DateTime PlaceTime { get; set; }
+
     public static SofcomSettings Load()
     {
         SofcomSettings settings = null;

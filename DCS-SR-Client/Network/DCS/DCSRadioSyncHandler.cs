@@ -667,7 +667,8 @@ public class DCSRadioSyncHandler : IHandle<EAMConnectedMessage>, IHandle<EAMDisc
                     simultaneousTransmission = false,
                     simultaneousTransmissionControl = DCSPlayerRadioInfo.SimultaneousTransmissionControl
                         .ENABLED_INTERNAL_SRS_CONTROLS,
-                    unit = "EAM",
+                    // SOFCOM: the server repeats this text to everyone, it carries the squad groups
+                    unit = SofcomSquad.Instance.Announcement,
                     //TODO set this to the same for intercom
                     unitId = (uint)unitId,
                     inAircraft = false

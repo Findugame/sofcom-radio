@@ -51,6 +51,50 @@ public static class SofcomTree
         return false;
     }
 
+    /// <summary>The channel of a group, or 0. A channel that is aside is not a group.</summary>
+    public static int Find(SofcomProfile profile, string place)
+    {
+        if (string.IsNullOrWhiteSpace(place)) return 0;
+        return Enumerable.Range(1, profile.Channels.Count).FirstOrDefault(n =>
+            IsUsed(profile, n) && ParentOf(profile, n) != Aside && IsNamed(profile, n, place.Trim()));
+    }
+
+    /// <summary>The top of the chart, and the squad just under the command.</summary>
+    public static bool IsLeader(SofcomProfile profile, string place)
+    {
+        var channel = Find(profile, place);
+        if (channel == 0) return false;
+        var parent = ParentOf(profile, channel);
+        return parent == Top || (IsCommand(profile, parent) && Children(profile, channel).Count > 0);
+    }
+
+    /// <summary>
+    ///     Channels a group talks and listens on, as bits. The command only reaches the squad leaders, the squad
+    ///     leaders reach the command and their squad, the others reach everyone above them up to the squad.
+    /// </summary>
+    /// <returns>0 for all of them</returns>
+    public static int ChannelsFor(SofcomProfile profile, int channel)
+    {
+        if (channel == 0) return 0;
+
+        var mask = 1 << channel;
+        if (IsCommand(profile, channel)) return mask;
+
+        for (var n = ParentOf(profile, channel); n > 0; n = ParentOf(profile, n))
+            if (!IsCommand(profile, n)) mask |= 1 << n;
+
+        if (!IsLeader(profile, profile.Channels[channel - 1].Name)) return mask;
+
+        // a squad leader also talks to the command and to the outside
+        if (ParentOf(profile, channel) > 0) mask |= 1 << ParentOf(profile, channel);
+        return Children(profile, Aside).Aggregate(mask, (bits, n) => bits | (1 << n));
+    }
+
+    private static bool IsCommand(SofcomProfile profile, int channel)
+    {
+        return channel > 0 && ParentOf(profile, channel) == Top && IsNamed(profile, channel, CommandNames);
+    }
+
     /// <param name="next">place just before this channel, or at the end when null</param>
     /// <returns>false when a channel would end up under itself</returns>
     public static bool Move(SofcomProfile profile, int channel, int parent, int? next = null)

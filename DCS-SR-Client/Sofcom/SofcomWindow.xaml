@@ -340,132 +340,136 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Border Padding="18,6,18,12"
+                <Border Padding="18,6,18,0"
                         Background="{StaticResource SfPanel}"
                         BorderBrush="{StaticResource SfSand}"
                         BorderThickness="0,0,0,2">
-                    <DockPanel LastChildFill="False">
-                        <TextBlock VerticalAlignment="Center"
-                                   FontFamily="{StaticResource SfFontStencil}"
-                                   FontSize="25"
-                                   Text="SOFCOM Radio" />
-                        <Ellipse Width="10"
-                                 Height="10"
-                                 Margin="14,0,8,0"
-                                 VerticalAlignment="Center">
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Setter Property="Fill" Value="{StaticResource SfAlert}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsVoiceReady}" Value="True">
-                                            <Setter Property="Fill" Value="{StaticResource SfSand}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
-                        <TextBlock VerticalAlignment="Center" Foreground="{StaticResource SfDim}" Text="{Binding OnlineText}" />
+                    <StackPanel>
+                        <DockPanel LastChildFill="False">
+                            <TextBlock VerticalAlignment="Center"
+                                       FontFamily="{StaticResource SfFontStencil}"
+                                       FontSize="25"
+                                       Text="SOFCOM Radio" />
+                            <Ellipse Width="10"
+                                     Height="10"
+                                     Margin="14,0,8,0"
+                                     VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{StaticResource SfAlert}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsVoiceReady}" Value="True">
+                                                <Setter Property="Fill" Value="{StaticResource SfSand}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock VerticalAlignment="Center" Foreground="{StaticResource SfDim}" Text="{Binding OnlineText}" />
 
-                        <Button Margin="8,0,0,0"
-                                Command="{Binding DisconnectCommand}"
-                                Content="Quitter"
-                                DockPanel.Dock="Right"
-                                Style="{StaticResource SfButton}" />
-                        <Button Margin="8,0,0,0"
-                                Command="{Binding ShowSettingsCommand}"
-                                Content="Réglages"
-                                DockPanel.Dock="Right"
-                                Style="{StaticResource SfButton}" />
-                        <Button Margin="8,0,0,0"
-                                Command="{Binding SwitchViewCommand}"
-                                Content="{Binding SwitchViewText}"
-                                DockPanel.Dock="Right"
-                                Style="{StaticResource SfButton}" />
-                        <Button Margin="8,0,0,0"
-                                Click="Reduce_Click"
-                                Content="Réduire"
-                                DockPanel.Dock="Right"
-                                Style="{StaticResource SfButton}" />
-                        <Button x:Name="ProfileButton"
-                                MaxWidth="200"
-                                Margin="8,0,0,0"
-                                Click="Profile_Click"
-                                DockPanel.Dock="Right"
-                                Style="{StaticResource SfButton}">
-                            <TextBlock Text="{Binding ProfileText}" TextTrimming="CharacterEllipsis" />
-                        </Button>
-                        <TextBlock Margin="0,0,6,0"
-                                   VerticalAlignment="Center"
-                                   DockPanel.Dock="Right"
-                                   Foreground="{StaticResource SfDim}"
-                                   Text="{Binding TalkCountText}" />
+                            <Button Margin="8,0,0,0"
+                                    Command="{Binding DisconnectCommand}"
+                                    Content="Quitter"
+                                    DockPanel.Dock="Right"
+                                    Style="{StaticResource SfButton}" />
+                            <Button Margin="8,0,0,0"
+                                    Command="{Binding ShowSettingsCommand}"
+                                    Content="Réglages"
+                                    DockPanel.Dock="Right"
+                                    Style="{StaticResource SfButton}" />
+                            <Button Margin="8,0,0,0"
+                                    Click="Reduce_Click"
+                                    Content="Réduire"
+                                    DockPanel.Dock="Right"
+                                    Style="{StaticResource SfButton}" />
+                            <Button x:Name="ProfileButton"
+                                    MaxWidth="200"
+                                    Margin="8,0,0,0"
+                                    Click="Profile_Click"
+                                    DockPanel.Dock="Right"
+                                    Style="{StaticResource SfButton}">
+                                <TextBlock Text="{Binding ProfileText}" TextTrimming="CharacterEllipsis" />
+                            </Button>
 
-                        <Popup x:Name="ProfileMenu"
-                               AllowsTransparency="True"
-                               PlacementTarget="{Binding ElementName=ProfileButton}"
-                               StaysOpen="False"
-                               VerticalOffset="4">
-                            <Border Width="320"
-                                    Padding="14"
-                                    Background="{StaticResource SfPanel}"
-                                    BorderBrush="{StaticResource SfSand}"
-                                    BorderThickness="1"
-                                    TextElement.FontFamily="{StaticResource SfFont}"
-                                    TextElement.FontSize="15"
-                                    TextElement.Foreground="{StaticResource SfText}">
-                                <StackPanel>
-                                    <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
-                                        <ItemsControl ItemsSource="{Binding Profiles}">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Button Margin="0,0,0,6"
-                                                            HorizontalContentAlignment="Left"
-                                                            Click="ProfileChoice_Click"
-                                                            Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                            CommandParameter="{Binding}"
-                                                            Style="{StaticResource SfButton}">
-                                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                                    </Button>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </ScrollViewer>
-                                    <TextBlock Margin="0,10,0,6" Style="{StaticResource SfLabel}" Text="Nom du profil utilisé" />
-                                    <TextBox IsReadOnly="{Binding IsLocked, Mode=OneWay}"
-                                             KeyDown="Field_KeyDown"
-                                             MaxLength="40"
-                                             Style="{StaticResource SfTextBox}"
-                                             Text="{Binding ProfileName}" />
-                                    <Button Margin="0,8,0,0"
-                                            Command="{Binding LockProfileCommand}"
-                                            Content="{Binding LockText}"
-                                            Style="{StaticResource SfButton}" />
-                                    <UniformGrid Margin="0,14,0,0" Columns="2">
-                                        <Button Margin="0,0,3,6"
-                                                Command="{Binding ImportProfileCommand}"
-                                                Content="Importer"
+                            <Popup x:Name="ProfileMenu"
+                                   AllowsTransparency="True"
+                                   PlacementTarget="{Binding ElementName=ProfileButton}"
+                                   StaysOpen="False"
+                                   VerticalOffset="4">
+                                <Border Width="320"
+                                        Padding="14"
+                                        Background="{StaticResource SfPanel}"
+                                        BorderBrush="{StaticResource SfSand}"
+                                        BorderThickness="1"
+                                        TextElement.FontFamily="{StaticResource SfFont}"
+                                        TextElement.FontSize="15"
+                                        TextElement.Foreground="{StaticResource SfText}">
+                                    <StackPanel>
+                                        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding Profiles}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Button Margin="0,0,0,6"
+                                                                HorizontalContentAlignment="Left"
+                                                                Click="ProfileChoice_Click"
+                                                                Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                CommandParameter="{Binding}"
+                                                                Style="{StaticResource SfButton}">
+                                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                        <TextBlock Margin="0,10,0,6" Style="{StaticResource SfLabel}" Text="Nom du profil utilisé" />
+                                        <TextBox IsReadOnly="{Binding IsLocked, Mode=OneWay}"
+                                                 KeyDown="Field_KeyDown"
+                                                 MaxLength="40"
+                                                 Style="{StaticResource SfTextBox}"
+                                                 Text="{Binding ProfileName}" />
+                                        <Button Margin="0,8,0,0"
+                                                Command="{Binding LockProfileCommand}"
+                                                Content="{Binding LockText}"
                                                 Style="{StaticResource SfButton}" />
-                                        <Button Margin="3,0,0,6"
-                                                Command="{Binding ExportProfileCommand}"
-                                                Content="Exporter"
-                                                Style="{StaticResource SfButton}" />
-                                        <Button Margin="0,0,3,0"
-                                                Command="{Binding DuplicateProfileCommand}"
-                                                Content="Copier"
-                                                Style="{StaticResource SfButton}" />
-                                        <Button Margin="3,0,0,0"
-                                                Command="{Binding DeleteProfileCommand}"
-                                                Content="Supprimer"
-                                                IsEnabled="{Binding IsUnlocked}"
-                                                Style="{StaticResource SfButton}" />
-                                    </UniformGrid>
-                                </StackPanel>
-                            </Border>
-                        </Popup>
-                    </DockPanel>
+                                        <UniformGrid Margin="0,14,0,0" Columns="2">
+                                            <Button Margin="0,0,3,6"
+                                                    Command="{Binding ImportProfileCommand}"
+                                                    Content="Importer"
+                                                    Style="{StaticResource SfButton}" />
+                                            <Button Margin="3,0,0,6"
+                                                    Command="{Binding ExportProfileCommand}"
+                                                    Content="Exporter"
+                                                    Style="{StaticResource SfButton}" />
+                                            <Button Margin="0,0,3,0"
+                                                    Command="{Binding DuplicateProfileCommand}"
+                                                    Content="Copier"
+                                                    Style="{StaticResource SfButton}" />
+                                            <Button Margin="3,0,0,0"
+                                                    Command="{Binding DeleteProfileCommand}"
+                                                    Content="Supprimer"
+                                                    IsEnabled="{Binding IsUnlocked}"
+                                                    Style="{StaticResource SfButton}" />
+                                        </UniformGrid>
+                                    </StackPanel>
+                                </Border>
+                            </Popup>
+                        </DockPanel>
+                        <DockPanel Margin="0,10,0,0" LastChildFill="False">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Content="Console" IsChecked="{Binding ShowStrips}" Style="{StaticResource SfTab}" />
+                                <RadioButton Content="Organigramme" IsChecked="{Binding ShowTree}" Style="{StaticResource SfTab}" />
+                                <RadioButton Content="Escouade" IsChecked="{Binding ShowSquad}" Style="{StaticResource SfTab}" />
+                            </StackPanel>
+                            <TextBlock VerticalAlignment="Center"
+                                       DockPanel.Dock="Right"
+                                       Foreground="{StaticResource SfDim}"
+                                       Text="{Binding TalkCountText}" />
+                        </DockPanel>
+                    </StackPanel>
                 </Border>
 
                 <sofcom:SofcomTreeView Grid.Row="1" Visibility="{Binding ShowTree, Converter={StaticResource SfVisible}}" />
+                <sofcom:SofcomSquadView Grid.Row="1" Visibility="{Binding ShowSquad, Converter={StaticResource SfVisible}}" />
 
                 <ItemsControl Grid.Row="1"
                               Margin="13,14,13,10"
@@ -476,6 +480,12 @@
                             <UniformGrid Columns="10" Rows="1" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerStyle>
+                        <!--  Only the channels of the player's group  -->
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="Visibility" Value="{Binding IsOpen, Converter={StaticResource SfVisible}}" />
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border Margin="3,0"

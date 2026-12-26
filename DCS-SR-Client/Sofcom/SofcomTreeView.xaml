@@ -54,6 +54,9 @@
                     </Grid>
                 </Border>
                 <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding IsOpen}" Value="False">
+                        <Setter TargetName="ChannelName" Property="Foreground" Value="{StaticResource SfDim}" />
+                    </DataTrigger>
                     <DataTrigger Binding="{Binding IsSelected}" Value="True">
                         <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource SfDim}" />
                     </DataTrigger>
