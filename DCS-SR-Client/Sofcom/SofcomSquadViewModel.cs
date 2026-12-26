@@ -43,10 +43,12 @@ public class SofcomSquadPerson : PropertyChangedBaseClass
     public string Name => Member.IsMe ? $"{Member.Name} (toi)" : Member.Name;
     public bool IsMe => Member.IsMe;
     public string Note => Member.IsSofcom ? "" : "SRS";
-    public string LeadsText => Member.Post.Leads.Length == 0 ? "" : $"chef de {Member.Post.Leads}";
+    public string LeadsText => SofcomTree.Title(Member.Post.Leads);
     public bool IsLeader => Member.Post.Leads.Length > 0;
 
-    public string LeaderButtonText => IsLeader ? "Plus chef" : "Chef";
+    /// <summary>The team this player would lead from his group.</summary>
+    public string Team { get; init; } = "";
+    public string LeaderButtonText => IsLeader ? "Retirer" : SofcomTree.Title(Team);
     public bool CanBeLeader { get; init; }
     public ICommand LeaderCommand { get; init; }
     public string Help => Member.IsSofcom ? null : "Il est sur SRS : il règle ses canaux lui-même.";
@@ -239,7 +241,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
     {
         _parent.ShowNotice(SofcomTree.IsBoss(Profile, Squad.MyPost)
             ? "Tu peux placer les gens de ton escouade, dans ton escouade."
-            : "Tu peux déplacer ton nom. Pour les autres, il faut être chef.");
+            : "Tu peux déplacer ton nom. Pour les autres, il faut être LEAD.");
     }
 
     private void PlaceMe(string place)
@@ -273,8 +275,8 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
             _parent.ShowNotice(channel == 0 ? $"{by} t'a retiré de ton groupe." : $"{by} t'a mis dans {post.Place}.");
         else if (post.Leads != before.Leads)
             _parent.ShowNotice(post.Leads.Length == 0
-                ? $"{by} a nommé un autre chef de {before.Leads}."
-                : $"{by} t'a nommé chef de {post.Leads}.");
+                ? $"{by} a nommé un autre {SofcomTree.Title(before.Leads)}."
+                : $"{by} t'a nommé {SofcomTree.Title(post.Leads)}.");
     }
 
     private void OnTableChanged(SofcomProfile before)
@@ -330,14 +332,14 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
         var mine = _members.First(m => m.IsMe).Post;
         HasPlace = mine.Place.Length > 0;
         MyPlaceText = HasPlace ? mine.Place : "Aucune";
-        MyLeadsText = mine.Leads.Length > 0 ? $"Chef de {mine.Leads}" : "";
+        MyLeadsText = SofcomTree.Title(mine.Leads);
         MyChannelsText = HasPlace
             ? "Ta place choisit ce que tu écoutes. Clique sur un casque pour écouter ou couper un canal."
             : "Clique sur « M'y mettre » à côté d'un groupe, ou glisse ton nom dessus. Tu écouteras les canaux de ce groupe.";
         var squad = SofcomTree.SquadOf(Profile, mine.Place);
-        RightsText = !SofcomTree.IsBoss(Profile, mine) ? "Tu peux te placer toi-même où tu veux, et te nommer chef. Pour déplacer quelqu'un d'autre, il faut être chef."
-            : squad == 0 ? "Tu peux placer tout le monde et nommer les chefs."
-            : $"Tu es chef : tu peux placer les gens de {Profile.Channels[squad - 1].Name} et nommer les chefs.";
+        RightsText = !SofcomTree.IsBoss(Profile, mine) ? "Tu peux te placer toi-même où tu veux, et te nommer LEAD. Pour déplacer quelqu'un d'autre, il faut être LEAD."
+            : squad == 0 ? "Tu peux placer tout le monde et nommer les LEAD."
+            : $"Tu peux placer les gens de {Profile.Channels[squad - 1].Name} et nommer les LEAD.";
     }
 
     private int AddGroup(List<object> rows, int channel, int level)
@@ -375,7 +377,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
 
         rows.AddRange(here.Select(m => new SofcomSquadPerson
         {
-            Member = m, Row = row, CanMove = CanMove(m), Indent = new Thickness(level * 22 + 26, 0, 0, 0),
+            Member = m, Row = row, CanMove = CanMove(m), Team = SofcomTree.TeamOf(Profile, name), Indent = new Thickness(level * 22 + 26, 0, 0, 0),
             // a radio on the original SRS cannot follow, the title would mean nothing
             CanBeLeader = CanMove(m) && m.IsSofcom && SofcomTree.TeamOf(Profile, name).Length > 0,
             LeaderCommand = new DelegateCommand(() => ToggleLeader(m))

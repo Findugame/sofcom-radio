@@ -471,7 +471,7 @@
                                     Margin="0,0,0,6"
                                     Background="{StaticResource SfSand}"
                                     Command="{Binding SquadModeCommand}"
-                                    Content="Passer en mode Escouade"
+                                    Content="Mode Escouade"
                                     DockPanel.Dock="Right"
                                     Foreground="{StaticResource SfInk}"
                                     Style="{StaticResource SfButton}"
@@ -479,7 +479,7 @@
                             <Button MinHeight="32"
                                     Margin="0,0,0,6"
                                     Command="{Binding FreeModeCommand}"
-                                    Content="Revenir en mode Standard"
+                                    Content="Mode Standard"
                                     DockPanel.Dock="Right"
                                     Style="{StaticResource SfButton}"
                                     Visibility="{Binding IsSquadMode, Mode=OneWay, Converter={StaticResource SfVisible}}" />
