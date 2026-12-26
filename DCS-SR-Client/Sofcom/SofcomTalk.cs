@@ -10,7 +10,8 @@ namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 
 /// <summary>
 ///     Which channels the voice goes to. Channels are bits 1 to 10 of a mask.
-///     The general key talks on every armed channel, a channel's own key talks on that channel only.
+///     The general key talks on every armed channel. A channel's own key talks on that channel only, or, if
+///     the player asked for it, arms that channel alone like the radio selection of SRS.
 /// </summary>
 public static class SofcomTalk
 {
@@ -21,9 +22,13 @@ public static class SofcomTalk
     private static volatile int _armed = 1 << 1;
     private static volatile int _pressed;
     private static long _lastPress;
+    private static readonly HashSet<InputBinding> _down = new();
 
     /// <summary>Channels the keys are asking for right now.</summary>
     public static int Pressed => _pressed;
+
+    /// <summary>true when a channel's own key arms that channel instead of talking on it</summary>
+    public static bool KeysChoose { get; set; }
 
     public static int ArmedMask => _armed;
     public static int ArmedCount => BitOperations.PopCount((uint)_armed);
@@ -64,18 +69,39 @@ public static class SofcomTalk
     public static bool UpdateKeys(List<InputBindState> binds)
     {
         var mask = 0;
+        var talk = false;
 
         foreach (var bind in binds)
         {
-            if (!bind.IsActive) continue;
-
             var input = bind.MainDevice.InputBind;
+            var isChannel = input >= InputBinding.Switch1 && input <= InputBinding.Switch10;
 
-            if (input >= InputBinding.Switch1 && input <= InputBinding.Switch10)
+            if (!isChannel && input != InputBinding.Ptt && input != InputBinding.NextRadio &&
+                input != InputBinding.PreviousRadio) continue;
+
+            // a key that stays down chooses only once
+            if (!bind.IsActive)
+            {
+                _down.Remove(input);
+                continue;
+            }
+
+            var isNew = _down.Add(input);
+
+            if (input == InputBinding.Ptt)
+                talk = true;
+            else if (isChannel && !KeysChoose)
                 mask |= 1 << (input - InputBinding.Switch1 + 1);
-            else if (input == InputBinding.Ptt)
-                mask |= _armed;
+            else if (!isNew)
+                continue;
+            else if (isChannel)
+                ArmOnly(input - InputBinding.Switch1 + 1);
+            else
+                Step(input == InputBinding.NextRadio ? 1 : -1);
         }
+
+        // after the choice, so the voice follows it at once
+        if (talk) mask |= _armed;
 
         if (mask != 0)
         {
@@ -93,6 +119,22 @@ public static class SofcomTalk
 
         _pressed = mask;
         return mask != 0;
+    }
+
+    private static bool ArmOnly(int channel)
+    {
+        if (SofcomProfiles.Instance.Current.Channels[channel - 1].Frequency == 0) return false;
+        SetArmedMask(1 << channel);
+        return true;
+    }
+
+    /// <summary>Goes to the next channel in use, and back to the first one after the last.</summary>
+    private static void Step(int direction)
+    {
+        var from = _armed == 0 ? (direction > 0 ? 0 : 1) : BitOperations.TrailingZeroCount((uint)_armed);
+
+        for (var i = 1; i <= ChannelCount; i++)
+            if (ArmOnly((from - 1 + direction * i + ChannelCount * 2) % ChannelCount + 1)) return;
     }
 
     public static void Release()

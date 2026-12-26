@@ -191,8 +191,8 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition />
                     <ColumnDefinition Width="222" />
-                    <ColumnDefinition Width="98" />
-                    <ColumnDefinition Width="190" />
+                    <ColumnDefinition Width="116" />
+                    <ColumnDefinition Width="180" />
                 </Grid.ColumnDefinitions>
                 <TextBlock VerticalAlignment="Center"
                            FontFamily="{StaticResource SfFontTitle}"

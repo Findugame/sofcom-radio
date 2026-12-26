@@ -20,6 +20,35 @@
                 <Setter Property="Margin" Value="0,6,0,6" />
                 <Setter Property="HorizontalAlignment" Value="Left" />
             </Style>
+            <DataTemplate x:Key="KeyRow">
+                <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="210" />
+                        <ColumnDefinition Width="90" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                    <Button Grid.Column="1" Command="{Binding CaptureCommand}">
+                        <Button.Style>
+                            <Style BasedOn="{StaticResource SfButton}" TargetType="Button">
+                                <Setter Property="Foreground" Value="{StaticResource SfDim}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasKey}" Value="True">
+                                        <Setter Property="Foreground" Value="{StaticResource SfText}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <TextBlock Text="{Binding KeyText}" TextTrimming="CharacterEllipsis" />
+                    </Button>
+                    <Button Grid.Column="2"
+                            Margin="8,0,0,0"
+                            Command="{Binding ClearCommand}"
+                            Content="Effacer"
+                            Style="{StaticResource SfButton}"
+                            Visibility="{Binding HasKey, Converter={StaticResource SfVisible}}" />
+                </Grid>
+            </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
     <TabControl Background="Transparent" BorderThickness="0" Padding="0">
@@ -134,39 +163,19 @@
                             TextElement.Foreground="{StaticResource SfText}">
 
                     <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Touches" />
-                    <ItemsControl ItemsSource="{Binding Options.Keys}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="0,0,0,8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition />
-                                        <ColumnDefinition Width="210" />
-                                        <ColumnDefinition Width="90" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock VerticalAlignment="Center" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
-                                    <Button Grid.Column="1" Command="{Binding CaptureCommand}">
-                                        <Button.Style>
-                                            <Style BasedOn="{StaticResource SfButton}" TargetType="Button">
-                                                <Setter Property="Foreground" Value="{StaticResource SfDim}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding HasKey}" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource SfText}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                        <TextBlock Text="{Binding KeyText}" TextTrimming="CharacterEllipsis" />
-                                    </Button>
-                                    <Button Grid.Column="2"
-                                            Margin="8,0,0,0"
-                                            Command="{Binding ClearCommand}"
-                                            Content="Effacer"
-                                            Style="{StaticResource SfButton}"
-                                            Visibility="{Binding HasKey, Converter={StaticResource SfVisible}}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <ItemsControl ItemTemplate="{StaticResource KeyRow}" ItemsSource="{Binding Options.Keys}" />
+
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,18,0,14" Text="La touche de chaque canal" />
+                    <UniformGrid Height="44" Rows="1">
+                        <RadioButton Content="Parle sur le canal" FontSize="16" IsChecked="{Binding Options.KeysTalk}" Style="{StaticResource SfSegment}" />
+                        <RadioButton Content="Choisit le canal" FontSize="16" IsChecked="{Binding Options.KeysChoose}" Style="{StaticResource SfSegment}" />
+                    </UniformGrid>
+                    <TextBlock Margin="0,8,0,14"
+                               Foreground="{StaticResource SfDim}"
+                               FontSize="14"
+                               Text="{Binding Options.ChannelKeysHelp}"
+                               TextWrapping="Wrap" />
+                    <ItemsControl ItemTemplate="{StaticResource KeyRow}" ItemsSource="{Binding Options.ChannelKeys}" />
                     <TextBlock Style="{StaticResource Heading}" Margin="0,18,0,14" Text="Quand tu lâches la touche" />
                     <DockPanel Margin="0,0,0,6">
                         <TextBlock DockPanel.Dock="Right" Foreground="{StaticResource SfDim}" Text="{Binding Options.ReleaseDelayText}" />

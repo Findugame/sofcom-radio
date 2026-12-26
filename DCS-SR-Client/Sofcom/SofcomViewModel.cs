@@ -45,6 +45,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         Settings = SofcomSettings.Load();
         SelectedServer = Settings.Servers[Settings.SelectedServer];
         SofcomTalk.SetArmedMask(Settings.ArmedChannels);
+        SofcomTalk.KeysChoose = Settings.KeysChooseChannel;
         ShowFullForm = !CanQuickConnect;
 
         Channels = Enumerable.Range(1, SofcomTalk.ChannelCount)
