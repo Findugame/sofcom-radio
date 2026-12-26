@@ -4,25 +4,35 @@ using System.Linq;
 
 namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 
-/// <summary>Somebody on the server, and the group he is in.</summary>
-/// <param name="Place">name of a channel, or "" when he has no group</param>
+/// <summary>
+///     Where a player is, and what he leads if he is a leader. Both are names of channels, "" for none.
+///     A leader stays with his men: he can be in "RED 1" and lead "SQUAD", and uses the channels of both.
+/// </summary>
+public record SofcomPost(string Place, string Leads)
+{
+    public static readonly SofcomPost None = new("", "");
+}
+
+/// <summary>Somebody on the server.</summary>
 /// <param name="IsSofcom">false for a player on the original SRS, whose radio does not follow the groups</param>
-public record SofcomMember(string Guid, string Name, string Place, bool IsMe, bool IsSofcom);
+public record SofcomMember(string Guid, string Name, SofcomPost Post, bool IsMe, bool IsSofcom);
 
 /// <summary>What another radio says about itself.</summary>
-public record SofcomNote(int Version, string Place, IReadOnlyDictionary<string, (string Place, int Version)> Orders);
+public record SofcomNote(int Version, SofcomPost Post, IReadOnlyDictionary<string, SofcomOrder> Orders);
+
+public record SofcomOrder(int Version, SofcomPost Post);
 
 /// <summary>
 ///     Who is in which group. The SRS server repeats the "unit" text of every radio to all the others without
-///     changing it, so each radio writes its own group there, and a leader adds the players he wants to move.
-///     A moved radio takes its new group and says so with the same version number, which ends the order.
+///     changing it, so each radio writes its own post there, and a leader adds the players he wants to move.
+///     A moved radio takes its new post and says so with the same version number, which ends the order.
 /// </summary>
 public class SofcomSquad
 {
     private const string Header = "EAM;S1;";
     private const int MaxOrders = 100;
 
-    private readonly Dictionary<string, (string Place, int Version)> _orders = new();
+    private readonly Dictionary<string, SofcomOrder> _orders = new();
     private volatile string _announcement = "EAM";
     private volatile int _open;
     private int _version;
@@ -37,10 +47,10 @@ public class SofcomSquad
     /// <summary>Read by the SRS loop, on its own thread.</summary>
     public string Announcement => _announcement;
 
-    public string MyPlace { get; private set; } = "";
+    public SofcomPost MyPost { get; private set; } = SofcomPost.None;
 
-    /// <summary>My group changed. The text says who did it, "" when it was me.</summary>
-    public event Action<string> MyPlaceChanged;
+    /// <summary>My post changed: the old one, and who did it, "" when it was me.</summary>
+    public event Action<SofcomPost, string> MyPostChanged;
 
     /// <summary>Without a group every channel is open, like before.</summary>
     public bool IsOpen(int channel)
@@ -58,31 +68,34 @@ public class SofcomSquad
     public bool Reload(SofcomProfile profile)
     {
         var before = _open;
-        _open = SofcomTree.ChannelsFor(profile, SofcomTree.Find(profile, MyPlace));
+        _open = SofcomTree.ChannelsFor(profile, SofcomTree.Clean(profile, MyPost));
         return before != _open;
     }
 
-    /// <summary>Puts a player in a group. Anyone can move himself, only a leader can move the others.</summary>
-    public bool Place(SofcomProfile profile, SofcomMember member, string place, int knownVersion)
+    /// <summary>Anyone can move himself, a leader can also move the others.</summary>
+    /// <param name="knownVersion">the version his radio last gave</param>
+    public bool Assign(SofcomProfile profile, SofcomMember member, SofcomPost post, int knownVersion)
     {
+        post = SofcomTree.Clean(profile, post);
+
         if (member.IsMe)
         {
-            SetMyPlace(profile, place, _version + 1, "");
+            SetMyPost(profile, post, _version + 1, "");
             return true;
         }
 
-        if (!SofcomTree.IsLeader(profile, MyPlace)) return false;
+        if (!SofcomTree.CanAssign(profile, MyPost, member.Post, post)) return false;
 
-        var version = _orders.TryGetValue(member.Guid, out var order) ? Math.Max(order.Version, knownVersion) : knownVersion;
-        _orders[member.Guid] = (Clean(place), version + 1);
+        if (_orders.TryGetValue(member.Guid, out var order)) knownVersion = Math.Max(order.Version, knownVersion);
+        _orders[member.Guid] = new SofcomOrder(knownVersion + 1, post);
         Announce();
         return true;
     }
 
     /// <summary>After a crash or a new start, in the middle of an operation.</summary>
-    public void Restore(SofcomProfile profile, string place)
+    public void Restore(SofcomProfile profile, SofcomPost post)
     {
-        SetMyPlace(profile, place, _version + 1, "");
+        SetMyPost(profile, SofcomTree.Clean(profile, post), _version + 1, "");
     }
 
     /// <summary>Forgets the orders of the last connection.</summary>
@@ -97,31 +110,35 @@ public class SofcomSquad
         IReadOnlyCollection<(string Guid, string Name, string Unit)> others)
     {
         var notes = others.Select(o => (o.Guid, o.Name, Note: Read(o.Unit))).ToList();
-        var leaders = notes.Where(o => o.Note != null && SofcomTree.IsLeader(profile, o.Note.Place)).ToList();
+        var leaders = notes.Where(o => o.Note != null && SofcomTree.IsBoss(profile, o.Note.Post)).ToList();
 
         // two leaders at the same moment: every radio must pick the same one
         var forMe = leaders.Where(l => l.Note.Orders.ContainsKey(myGuid))
-            .Select(l => (l.Name, l.Guid, Order: l.Note.Orders[myGuid]))
+            .Select(l => (l.Name, l.Guid, l.Note.Post, Order: l.Note.Orders[myGuid]))
+            .Where(o => SofcomTree.CanAssign(profile, o.Post, MyPost, o.Order.Post))
             .OrderByDescending(o => o.Order.Version).ThenBy(o => o.Guid, StringComparer.Ordinal).FirstOrDefault();
 
-        if (forMe.Guid != null && forMe.Order.Version > _version && forMe.Order.Version <= _version + 1000)
-            SetMyPlace(profile, forMe.Order.Place, forMe.Order.Version, forMe.Name);
+        if (forMe.Order != null && forMe.Order.Version > _version && forMe.Order.Version <= _version + 1000)
+            SetMyPost(profile, SofcomTree.Clean(profile, forMe.Order.Post), forMe.Order.Version, forMe.Name);
 
         CleanOrders(profile, notes);
 
-        var members = new List<SofcomMember> { new(myGuid, myName, Known(profile, MyPlace), true, true) };
+        var members = new List<SofcomMember> { new(myGuid, myName, SofcomTree.Clean(profile, MyPost), true, true) };
         foreach (var (guid, name, note) in notes)
         {
-            var place = note?.Place ?? "";
+            var post = note?.Post ?? SofcomPost.None;
 
             // shown at once where I put him, or where a leader put a player on the original SRS
-            if (_orders.TryGetValue(guid, out var order)) place = order.Place;
+            if (_orders.TryGetValue(guid, out var order))
+                post = order.Post;
             else if (note == null)
-                place = leaders.Where(l => l.Note.Orders.ContainsKey(guid)).Select(l => (l.Guid, Order: l.Note.Orders[guid]))
+                post = leaders.Where(l => l.Note.Orders.ContainsKey(guid))
+                    .Select(l => (l.Guid, l.Note.Post, Order: l.Note.Orders[guid]))
+                    .Where(o => SofcomTree.CanAssign(profile, o.Post, o.Order.Post, o.Order.Post))
                     .OrderByDescending(o => o.Order.Version).ThenBy(o => o.Guid, StringComparer.Ordinal)
-                    .Select(o => o.Order.Place).FirstOrDefault() ?? "";
+                    .Select(o => o.Order.Post).FirstOrDefault() ?? SofcomPost.None;
 
-            members.Add(new SofcomMember(guid, name, Known(profile, place), false, note != null));
+            members.Add(new SofcomMember(guid, name, SofcomTree.Clean(profile, post), false, note != null));
         }
 
         return members;
@@ -131,7 +148,7 @@ public class SofcomSquad
     {
         var changed = false;
 
-        if (!SofcomTree.IsLeader(profile, MyPlace))
+        if (!SofcomTree.IsBoss(profile, MyPost))
         {
             changed = _orders.Count > 0;
             _orders.Clear();
@@ -148,9 +165,11 @@ public class SofcomSquad
 
             // a player on the original SRS has no memory: the leaders share theirs, so one of them can go away
             foreach (var guid in notes.Where(n => n.Note == null).Select(n => n.Guid))
-            foreach (var other in notes.Where(n => n.Note != null && SofcomTree.IsLeader(profile, n.Note.Place)))
+            foreach (var other in notes.Where(n => n.Note != null))
             {
                 if (!other.Note.Orders.TryGetValue(guid, out var theirs)) continue;
+                if (!SofcomTree.CanAssign(profile, other.Note.Post, theirs.Post, theirs.Post)) continue;
+                if (!SofcomTree.CanAssign(profile, MyPost, theirs.Post, theirs.Post)) continue;
                 if (_orders.TryGetValue(guid, out var mine) && mine.Version >= theirs.Version) continue;
                 _orders[guid] = theirs;
                 changed = true;
@@ -160,28 +179,24 @@ public class SofcomSquad
         if (changed) Announce();
     }
 
-    private void SetMyPlace(SofcomProfile profile, string place, int version, string by)
+    private void SetMyPost(SofcomProfile profile, SofcomPost post, int version, string by)
     {
+        var before = MyPost;
         _version = version;
-        MyPlace = Known(profile, place);
+        MyPost = post;
         Reload(profile);
-        if (!SofcomTree.IsLeader(profile, MyPlace)) _orders.Clear();
+        if (!SofcomTree.IsBoss(profile, MyPost)) _orders.Clear();
         Announce();
-        MyPlaceChanged?.Invoke(by);
+        MyPostChanged?.Invoke(before, by);
     }
 
-    private static string Known(SofcomProfile profile, string place)
-    {
-        var channel = SofcomTree.Find(profile, place);
-        return channel == 0 ? "" : profile.Channels[channel - 1].Name;
-    }
-
-    // ---- the text: EAM;S1;version;group;player=version=group;player=version=group ----
+    // ---- the text: EAM;S1;version;group;leads;player=version=group=leads;player=version=group=leads ----
 
     private void Announce()
     {
-        _announcement = Header + string.Join(";", new[] { _version.ToString(), Clean(MyPlace) }.Concat(
-            _orders.Take(MaxOrders).Select(o => $"{o.Key}={o.Value.Version}={o.Value.Place}")));
+        _announcement = Header + string.Join(";",
+            new[] { _version.ToString(), Escape(MyPost.Place), Escape(MyPost.Leads) }.Concat(_orders.Take(MaxOrders)
+                .Select(o => $"{o.Key}={o.Value.Version}={Escape(o.Value.Post.Place)}={Escape(o.Value.Post.Leads)}")));
     }
 
     /// <returns>null for a radio that is not this one</returns>
@@ -190,21 +205,21 @@ public class SofcomSquad
         if (unit == null || !unit.StartsWith(Header, StringComparison.Ordinal) || unit.Length > 20000) return null;
 
         var parts = unit[Header.Length..].Split(';');
-        if (parts.Length < 2 || !int.TryParse(parts[0], out var version) || version < 0) return null;
+        if (parts.Length < 3 || !int.TryParse(parts[0], out var version) || version < 0) return null;
 
-        var orders = new Dictionary<string, (string, int)>();
-        foreach (var part in parts.Skip(2).Take(MaxOrders))
+        var orders = new Dictionary<string, SofcomOrder>();
+        foreach (var part in parts.Skip(3).Take(MaxOrders))
         {
             var order = part.Split('=');
-            if (order.Length == 3 && int.TryParse(order[1], out var number) && number > 0)
-                orders[order[0]] = (order[2], number);
+            if (order.Length == 4 && int.TryParse(order[1], out var number) && number > 0)
+                orders[order[0]] = new SofcomOrder(number, new SofcomPost(order[2], order[3]));
         }
 
-        return new SofcomNote(version, parts[1], orders);
+        return new SofcomNote(version, new SofcomPost(parts[1], parts[2]), orders);
     }
 
-    private static string Clean(string text)
+    private static string Escape(string text)
     {
-        return (text ?? "").Replace(';', ' ').Replace('=', ' ');
+        return text.Replace(';', ' ').Replace('=', ' ');
     }
 }

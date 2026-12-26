@@ -30,6 +30,8 @@ public class SofcomSquadRow : PropertyChangedBaseClass
     public bool IsTarget { get; set; }
 }
 
+public record SofcomSquadChoice(string Text, ICommand Command);
+
 /// <summary>A player in the squad list.</summary>
 public class SofcomSquadPerson : PropertyChangedBaseClass
 {
@@ -40,6 +42,13 @@ public class SofcomSquadPerson : PropertyChangedBaseClass
     public string Name => Member.IsMe ? $"{Member.Name} (toi)" : Member.Name;
     public bool IsMe => Member.IsMe;
     public string Note => Member.IsSofcom ? "" : "SRS";
+    public string LeadsText => Member.Post.Leads.Length == 0 ? "" : $"chef de {Member.Post.Leads}";
+    public bool IsLeader => Member.Post.Leads.Length > 0;
+
+    /// <summary>What he can be made the leader of. Empty when it is not for me to say.</summary>
+    public List<SofcomSquadChoice> Choices { get; init; } = new();
+
+    public bool HasChoices => Choices.Count > 0;
     public string Help => Member.IsSofcom ? null : "Il est sur SRS : il règle ses canaux lui-même.";
     public bool IsTalking { get; set; }
 }
@@ -57,7 +66,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
     {
         _parent = parent;
         LeaveCommand = new DelegateCommand(() => PlaceMe(""));
-        SofcomSquad.Instance.MyPlaceChanged += OnMyPlaceChanged;
+        SofcomSquad.Instance.MyPostChanged += OnMyPostChanged;
     }
 
     /// <summary>SofcomSquadRow and SofcomSquadPerson, in display order.</summary>
@@ -66,6 +75,8 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
     public List<SofcomSquadPerson> Unplaced { get; private set; } = new();
     public bool HasUnplaced => Unplaced.Count > 0;
     public string MyPlaceText { get; private set; } = "Aucune";
+    public string MyLeadsText { get; private set; } = "";
+    public bool IsLeading => MyLeadsText.Length > 0;
     public string MyChannelsText { get; private set; } = "";
     public string RightsText { get; private set; } = "";
     public bool HasPlace { get; private set; }
@@ -79,8 +90,8 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
     {
         var settings = _parent.Settings;
         var isRecent = DateTime.UtcNow - settings.PlaceTime < TimeSpan.FromHours(6);
-        if (Squad.MyPlace.Length == 0 && isRecent && !string.IsNullOrEmpty(settings.Place))
-            Squad.Restore(Profile, settings.Place);
+        if (Squad.MyPost.Place.Length == 0 && isRecent && !string.IsNullOrEmpty(settings.Place))
+            Squad.Restore(Profile, new SofcomPost(settings.Place, settings.Leads ?? ""));
         _tick = 0;
         Refresh();
     }
@@ -114,11 +125,25 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
     /// <summary>Puts a player in a group, "" for none.</summary>
     public void Place(SofcomMember member, string place)
     {
-        if (member.Place == place) return;
+        // a leader who only changes group stays a leader, if that is possible from there
+        if (member.Post.Place != place) Assign(member, member.Post with { Place = place });
+    }
 
+    /// <summary>Makes a player the leader of a group, "" for none. The one before him gives his place.</summary>
+    private void MakeLeader(SofcomMember member, string leads)
+    {
+        foreach (var old in _members.Where(m => m.Guid != member.Guid && leads.Length > 0 && m.Post.Leads == leads).ToList())
+            if (SofcomTree.CanAssign(Profile, Squad.MyPost, old.Post, old.Post))
+                Assign(old, old.Post with { Leads = "" });
+
+        Assign(member, member.Post with { Leads = leads });
+    }
+
+    private void Assign(SofcomMember member, SofcomPost post)
+    {
         var other = _parent.Srs.Clients.Clients.GetValueOrDefault(member.Guid);
         var version = SofcomSquad.Read(other?.RadioInfo?.unit)?.Version ?? 0;
-        if (!Squad.Place(Profile, member, place, version)) ShowRights();
+        if (!Squad.Assign(Profile, member, post, version)) ShowRights();
 
         _tick = 0;
         Refresh();
@@ -126,7 +151,9 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
 
     public void ShowRights()
     {
-        _parent.ShowNotice($"Tu peux déplacer ton nom. Pour les autres, c'est {LeaderNames()}.");
+        _parent.ShowNotice(Squad.MyPost.Leads.Length > 0
+            ? $"Tu peux placer les gens de {Squad.MyPost.Leads}, dans {Squad.MyPost.Leads} seulement."
+            : "Tu peux déplacer ton nom. Pour les autres, il faut être chef.");
     }
 
     private void PlaceMe(string place)
@@ -135,26 +162,34 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
         if (me != null) Place(me, place);
     }
 
-    private void OnMyPlaceChanged(string by)
+    private void OnMyPostChanged(SofcomPost before, string by)
     {
         SofcomProfiles.Instance.ReloadRadios();
 
-        var channel = SofcomTree.Find(Profile, Squad.MyPlace);
-        if (channel != 0) SofcomTalk.SetArmedMask(1 << channel);
+        var post = Squad.MyPost;
+        var hasMoved = post.Place != before.Place;
+        var channel = SofcomTree.Find(Profile, post.Place);
+        if (channel != 0 && hasMoved) SofcomTalk.SetArmedMask(1 << channel);
         foreach (var c in _parent.Channels) c.Refresh();
         _parent.Tree.OnProfileChanged();
 
-        _parent.Settings.Place = Squad.MyPlace;
+        _parent.Settings.Place = post.Place;
+        _parent.Settings.Leads = post.Leads;
         _parent.Settings.PlaceTime = DateTime.UtcNow;
         _parent.SaveSoon();
 
-        if (by.Length > 0)
-            _parent.ShowNotice(channel == 0 ? $"{by} t'a retiré de ton groupe." : $"{by} t'a mis dans {Squad.MyPlace}.");
+        if (by.Length == 0) return;
+        if (hasMoved)
+            _parent.ShowNotice(channel == 0 ? $"{by} t'a retiré de ton groupe." : $"{by} t'a mis dans {post.Place}.");
+        else if (post.Leads != before.Leads)
+            _parent.ShowNotice(post.Leads.Length == 0
+                ? $"{by} a nommé un autre chef de {before.Leads}."
+                : $"{by} t'a nommé chef de {post.Leads}.");
     }
 
     private static string LeaderNames()
     {
-        return string.Join(" ou ", Profile.Channels.Select(c => c.Name)
+        return string.Join(", ", Profile.Channels.Select(c => c.Name)
             .Where(n => SofcomTree.IsLeader(Profile, n)).Distinct());
     }
 
@@ -168,37 +203,60 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
         if (_members.Count == 0) return;
 
         var rows = new List<object>();
-        var isLeader = SofcomTree.IsLeader(Profile, Squad.MyPlace);
 
-        foreach (var channel in SofcomTree.Children(Profile, SofcomTree.Top)) AddGroup(rows, channel, 0, isLeader);
+        foreach (var channel in SofcomTree.Children(Profile, SofcomTree.Top)) AddGroup(rows, channel, 0);
         foreach (var channel in SofcomTree.Children(Profile, SofcomTree.Aside))
             rows.Add(new SofcomSquadRow { Channel = _parent.Channels[channel - 1], CountText = "" });
 
         Rows = rows;
-        Unplaced = _members.Where(m => m.Place.Length == 0)
-            .Select(m => new SofcomSquadPerson { Member = m, CanMove = m.IsMe || isLeader }).ToList();
+        Unplaced = _members.Where(m => m.Post.Place.Length == 0)
+            .Select(m => new SofcomSquadPerson { Member = m, CanMove = CanMove(m) }).ToList();
 
-        var mine = _members.First(m => m.IsMe).Place;
-        HasPlace = mine.Length > 0;
-        MyPlaceText = HasPlace ? mine : "Aucune";
+        var mine = _members.First(m => m.IsMe).Post;
+        HasPlace = mine.Place.Length > 0;
+        MyPlaceText = HasPlace ? mine.Place : "Aucune";
+        MyLeadsText = mine.Leads.Length > 0 ? $"Chef de {mine.Leads}" : "";
         MyChannelsText = HasPlace
             ? "Tes canaux : " + string.Join(", ", _parent.Channels.Where(c => c.IsUsed).Select(c => c.ShortName)) + "."
             : "Tu as tous les canaux. Glisse ton nom dans un groupe pour n'avoir que les siens.";
-        RightsText = isLeader
-            ? "Tu peux glisser tout le monde."
-            : $"{LeaderNames()} peut placer les autres.";
+        RightsText = SofcomTree.IsLeader(Profile, mine.Place) || SofcomTree.IsLeader(Profile, mine.Leads)
+            ? "Tu peux glisser tout le monde et nommer les chefs."
+            : mine.Leads.Length > 0
+                ? $"Tu peux placer les gens de {mine.Leads}."
+                : $"{LeaderNames()} et les chefs placent les autres.";
     }
 
-    private int AddGroup(List<object> rows, int channel, int level, bool isLeader)
+    private static bool CanMove(SofcomMember member)
+    {
+        return member.IsMe || SofcomTree.CanAssign(Profile, Squad.MyPost, member.Post, member.Post);
+    }
+
+    private List<SofcomSquadChoice> GetChoices(SofcomMember member)
+    {
+        // a radio on the original SRS cannot follow, the title would mean nothing
+        if (!CanMove(member) || !member.IsSofcom) return new List<SofcomSquadChoice>();
+
+        var choices = SofcomTree.CanLead(Profile, member.Post.Place)
+            .Where(n => n != member.Post.Leads)
+            .Where(n => member.IsMe || SofcomTree.CanAssign(Profile, Squad.MyPost, member.Post, member.Post with { Leads = n }))
+            .Select(n => new SofcomSquadChoice($"Chef de {n}", new DelegateCommand(() => MakeLeader(member, n)))).ToList();
+
+        if (member.Post.Leads.Length > 0)
+            choices.Add(new SofcomSquadChoice("N'est plus chef", new DelegateCommand(() => MakeLeader(member, ""))));
+        return choices;
+    }
+
+    private int AddGroup(List<object> rows, int channel, int level)
     {
         var name = Profile.Channels[channel - 1].Name;
-        var here = _members.Where(m => m.Place == name && name.Length > 0).ToList();
+        var here = _members.Where(m => m.Post.Place == name && name.Length > 0)
+            .OrderByDescending(m => m.Post.Leads.Length > 0).ToList();
         var children = SofcomTree.Children(Profile, channel);
         var isFolded = _folded.Contains(name);
 
         var inside = new List<object>();
         var count = here.Count;
-        foreach (var child in children) count += AddGroup(inside, child, level + 1, isLeader);
+        foreach (var child in children) count += AddGroup(inside, child, level + 1);
 
         var row = new SofcomSquadRow
         {
@@ -208,7 +266,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
             IsGroup = name.Length > 0,
             CanFold = here.Count + children.Count > 0,
             IsFolded = isFolded,
-            IsMine = name.Length > 0 && Squad.MyPlace == name,
+            IsMine = here.Any(m => m.IsMe),
             FoldCommand = new DelegateCommand(() =>
             {
                 if (!_folded.Remove(name)) _folded.Add(name);
@@ -222,7 +280,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
 
         rows.AddRange(here.Select(m => new SofcomSquadPerson
         {
-            Member = m, Row = row, CanMove = m.IsMe || isLeader, Indent = new Thickness(level * 22 + 26, 0, 0, 0)
+            Member = m, Row = row, CanMove = CanMove(m), Choices = GetChoices(m), Indent = new Thickness(level * 22 + 26, 0, 0, 0)
         }));
         rows.AddRange(inside);
         return count;
