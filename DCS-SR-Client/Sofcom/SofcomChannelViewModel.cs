@@ -47,7 +47,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     public bool IsMuted { get; protected set; }
     public bool IsTransmitting { get; private set; }
     public bool IsReceiving { get; private set; }
-    public string Status { get; private set; } = "";
+    public string Status { get; protected set; } = "";
     public string Talker => IsReceiving ? Status : "";
     public string KeyText { get; private set; }
     public string KeyLabel { get; private set; }
