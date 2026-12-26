@@ -92,12 +92,9 @@
                     <DataTrigger Binding="{Binding CanFold}" Value="False">
                         <Setter TargetName="Fold" Property="Visibility" Value="Hidden" />
                     </DataTrigger>
-                    <DataTrigger Binding="{Binding Channel.IsOpen}" Value="False">
-                        <Setter TargetName="ChannelName" Property="Foreground" Value="{StaticResource SfDim}" />
-                        <Setter TargetName="Ear" Property="Visibility" Value="Hidden" />
-                    </DataTrigger>
                     <DataTrigger Binding="{Binding Channel.IsMuted}" Value="True">
                         <Setter TargetName="Ear" Property="Foreground" Value="{StaticResource SfAlert}" />
+                        <Setter TargetName="ChannelName" Property="Foreground" Value="{StaticResource SfDim}" />
                         <Setter TargetName="Status" Property="Foreground" Value="{StaticResource SfAlert}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Channel.IsReceiving}" Value="True">
@@ -125,38 +122,13 @@
                         <Button x:Name="Lead"
                                 MinHeight="26"
                                 Padding="10,0"
-                                Click="Lead_Click"
-                                Content="Chef"
+                                Command="{Binding LeaderCommand}"
+                                Content="{Binding LeaderButtonText, Mode=OneWay}"
                                 Cursor="Hand"
                                 DockPanel.Dock="Right"
                                 FontSize="13"
                                 Style="{StaticResource SfButton}"
                                 Visibility="Hidden" />
-                        <Popup x:Name="Menu"
-                               AllowsTransparency="True"
-                               Placement="Bottom"
-                               PlacementTarget="{Binding ElementName=Lead}"
-                               StaysOpen="False"
-                               VerticalOffset="2">
-                            <Border Padding="8,8,8,2"
-                                    Background="{StaticResource SfPanel}"
-                                    BorderBrush="{StaticResource SfSand}"
-                                    BorderThickness="1"
-                                    DataContext="{Binding Choices}">
-                                <ItemsControl ItemsSource="{Binding}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Button MinHeight="34"
-                                                    Margin="0,0,0,6"
-                                                    HorizontalContentAlignment="Left"
-                                                    Command="{Binding Command}"
-                                                    Content="{Binding Text}"
-                                                    Style="{StaticResource SfButton}" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </Border>
-                        </Popup>
                         <StackPanel Margin="{Binding Indent}" Orientation="Horizontal">
                             <TextBlock x:Name="Person"
                                        VerticalAlignment="Center"
@@ -180,7 +152,7 @@
                     <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
                         <Setter TargetName="Lead" Property="Visibility" Value="Visible" />
                     </Trigger>
-                    <DataTrigger Binding="{Binding HasChoices, Mode=OneWay}" Value="False">
+                    <DataTrigger Binding="{Binding CanBeLeader}" Value="False">
                         <Setter TargetName="Lead" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding CanMove}" Value="True">

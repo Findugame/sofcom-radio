@@ -480,12 +480,6 @@
                             <UniformGrid Columns="10" Rows="1" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemContainerStyle>
-                        <!--  Only the channels of the player's group  -->
-                        <Style TargetType="ContentPresenter">
-                            <Setter Property="Visibility" Value="{Binding IsOpen, Converter={StaticResource SfVisible}}" />
-                        </Style>
-                    </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border Margin="3,0"

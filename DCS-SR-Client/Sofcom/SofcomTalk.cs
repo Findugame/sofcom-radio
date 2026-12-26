@@ -42,7 +42,6 @@ public static class SofcomTalk
     {
         lock (_lock)
         {
-            mask = SofcomSquad.Instance.Filter(mask);
             if (BitOperations.PopCount((uint)mask) <= MaxChannels) _armed = mask;
         }
     }
@@ -125,7 +124,6 @@ public static class SofcomTalk
     private static bool ArmOnly(int channel)
     {
         if (SofcomProfiles.Instance.Current.Channels[channel - 1].Frequency == 0) return false;
-        if (!SofcomSquad.Instance.IsOpen(channel)) return false;
         SetArmedMask(1 << channel);
         return true;
     }

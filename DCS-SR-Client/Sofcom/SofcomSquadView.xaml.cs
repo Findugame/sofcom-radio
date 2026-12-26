@@ -68,15 +68,6 @@ public partial class SofcomSquadView : UserControl
         else if (isOutside) Squad.Place(member, "");
     }
 
-    private void Lead_Click(object sender, RoutedEventArgs e)
-    {
-        // the menu sits next to its button in the template
-        var panel = (Panel)((Button)sender).Parent;
-        foreach (var child in panel.Children)
-            if (child is Popup menu)
-                menu.IsOpen = true;
-    }
-
     private void Stage_LostMouseCapture(object sender, MouseEventArgs e)
     {
         EndDrag();
