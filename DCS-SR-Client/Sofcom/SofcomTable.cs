@@ -155,6 +155,15 @@ public class SofcomTable
         Changed?.Invoke(before);
     }
 
+    /// <summary>Until a table is received, the player's own profile gives the frequencies it knows.</summary>
+    public void OnProfileChanged()
+    {
+        if (Version > 0) return;
+        var before = Current;
+        Current = CreateDefault();
+        Changed?.Invoke(before);
+    }
+
     // ---- versions ----
 
     /// <summary>Signs a table and makes it the current one.</summary>
