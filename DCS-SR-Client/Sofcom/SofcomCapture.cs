@@ -62,6 +62,30 @@ public static class SofcomCapture
         public void Close() => _t.Close();
     }
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);
+    private static T Cherche<T>(DependencyObject o, Func<T, bool> f) where T : DependencyObject { for (var i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) { var c = VisualTreeHelper.GetChild(o, i); if (c is UIElement { IsVisible: false }) continue; if (c is T t && f(t)) return t; if (Cherche(c, f) is { } r) return r; } return null; }
+    private static async Task Va(FrameworkElement e, double fx = .5) { var q = e.PointToScreen(new Point(e.ActualWidth * fx, e.ActualHeight / 2)); SetCursorPos((int)q.X, (int)q.Y); await Task.Delay(250); }
+    private static async Task Clic(FrameworkElement e) { await Va(e); mouse_event(2, 0, 0, 0, UIntPtr.Zero); await Task.Delay(120); mouse_event(4, 0, 0, 0, UIntPtr.Zero); await Task.Delay(600); }
+    private static async Task Glisse(FrameworkElement a, FrameworkElement b) { await Va(a); mouse_event(2, 0, 0, 0, UIntPtr.Zero); await Task.Delay(150); mouse_event(1, 12, 3, 0, UIntPtr.Zero); await Task.Delay(150); await Va(b, .3); mouse_event(1, 2, 1, 0, UIntPtr.Zero); await Task.Delay(200); mouse_event(4, 0, 0, 0, UIntPtr.Zero); await Task.Delay(700); }
+
+    private static async Task Souris(SofcomWindow w, SofcomViewModel vm)
+    {
+        w.Topmost = true; w.Activate(); await Task.Delay(500); var S = SofcomSquad.Instance; void E(string t) => _log.WriteLine($"  souris {t}: place '{S.MyPost.Place}' chef '{S.MyPost.Leads}' | {vm.Live.CountText} | avis '{vm.Notice}'");
+        FrameworkElement Texte(string x) => Cherche<System.Windows.Controls.TextBlock>(w, q => q.Text == x);
+        FrameworkElement Bouton(string x, Func<object, bool> d) => Cherche<System.Windows.Controls.Button>(w, q => (q.Content as string) == x && d(q.DataContext));
+        vm.ShowList = true; await Task.Delay(500); await Shot(w, "3-sansplace"); E("depart");
+        await Clic(Bouton("M'y mettre", d => d is SofcomSquadRow { Channel.Name: "BLUE 1" })); E("bouton M'y mettre BLUE 1");
+        await Clic(Bouton("Chef", d => d is SofcomSquadPerson)); E("bouton Chef"); await Shot(w, "3-chef");
+        await Clic(Bouton("Plus chef", d => d is SofcomSquadPerson)); E("bouton Plus chef");
+        await Glisse(Texte("Kestrel (toi)"), Texte("RED 1")); E("nom glisse sur RED 1"); await Glisse(Texte("Kestrel (toi)"), Texte("Sans place")); E("nom glisse sur Sans place");
+        await Glisse(Texte("Kestrel (toi)"), Texte("RED 2")); E("nom glisse sur RED 2"); await Clic(Bouton("Quitter ma place", _ => true)); E("quitter");
+        await Clic(Cherche<System.Windows.Controls.RadioButton>(w, q => (q.Content as string) == "Organigramme")); E("onglet " + vm.ShowTree); await Clic(Bouton("Modifier", _ => true)); _log.WriteLine("  souris modifier " + vm.Tree.IsEditing);
+        var bs = Cherche<System.Windows.Controls.ContentControl>(w, q => q.Tag is 9); var bb = Cherche<System.Windows.Controls.ContentControl>(w, q => q.Tag is 11); await Va(bs, .06); mouse_event(2, 0, 0, 0, UIntPtr.Zero); await Task.Delay(150); mouse_event(1, 10, 2, 0, UIntPtr.Zero); await Task.Delay(150); await Va(bb); mouse_event(1, 2, 1, 0, UIntPtr.Zero); await Task.Delay(200); mouse_event(4, 0, 0, 0, UIntPtr.Zero); await Task.Delay(600);
+        _log.WriteLine("  souris SUPPORT glisse sur AIR 1: sous " + SofcomTable.Instance.Shown.Channels[8].Parent + " (11 attendu)"); await Clic(Bouton("Annuler", _ => true)); _log.WriteLine("  souris annuler " + vm.Tree.IsEditing + " sous " + SofcomTable.Instance.Shown.Channels[8].Parent);
+        vm.ShowList = true; w.Topmost = false; SetCursorPos(5, 5); await Task.Delay(300);
+    }
+
     private static async Task Escouade(SofcomWindow w, SofcomViewModel vm, Network.DCS.Models.DCSState.DCSPlayerRadioInfo live)
     {
         var me = Singletons.ClientStateSingleton.Instance.ShortGUID; var sq = vm.Squad;
@@ -81,6 +105,7 @@ public static class SofcomCapture
         vm.SquadModeCommand.Execute(null); await L("escouade, sans place"); _log.WriteLine("  petite fenetre " + vm.SmallChannels.Count);
         await Code("court"); await Code("code d'essai 1"); op.ApplyCodeCommand.Execute(null); await Task.Delay(1800); _log.WriteLine("  creer: " + op.CodeStatus + " version " + T.Version + " " + op.TableStatus); await L("tableau cree : je l'envoie");
         osprey.Say(Z + "0;;;1;" + T.Id); await L("Osprey l'a, pas Merlin"); merlin.Say(Z + "0;;;1;" + T.Id); await L("tous a jour : plus rien a envoyer");
+        await Souris(w, vm);
         op.ForgetCodeCommand.Execute(null); _log.WriteLine("  oublie: modifier " + tr.CanEdit); await Code("mauvais code 99"); await Code("code d'essai 1");
         vm.ShowTree = true; tr.EditCommand.Execute(null); C("SQUAD AIR").Frequency = "260"; C("AIR 1").Frequency = "261,5"; C("AIR 2").Frequency = "999"; _log.WriteLine("  avis " + vm.Notice); C("AIR 2").Frequency = "262"; C("AIR 1").Name = "red"; _log.WriteLine("  avis " + vm.Notice + " nom " + V.Channels[10].Name);
         tr.AddCommand.Execute(null); C("CANAL 1").Name = "RECON"; C("RECON").Frequency = "263"; tr.Move(C("RECON").Number, C("SQUAD AIR").Number, null); await Shot(w, "4-modifier"); _log.WriteLine("  pendant la modif, tableau en cours AIR 1=" + T.Current.Channels[10].Frequency + " version " + T.Version);
