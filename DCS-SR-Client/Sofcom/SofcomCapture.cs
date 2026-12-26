@@ -76,8 +76,8 @@ public static class SofcomCapture
         FrameworkElement Bouton(string x, Func<object, bool> d) => Cherche<System.Windows.Controls.Button>(w, q => (q.Content as string) == x && d(q.DataContext));
         vm.ShowList = true; await Task.Delay(500); await Shot(w, "3-sansplace"); E("depart");
         await Clic(Bouton("M'y mettre", d => d is SofcomSquadRow { Channel.Name: "BLUE 1" })); E("bouton M'y mettre BLUE 1");
-        await Clic(Bouton("Chef", d => d is SofcomSquadPerson)); E("bouton Chef"); await Shot(w, "3-chef");
-        await Clic(Bouton("Plus chef", d => d is SofcomSquadPerson)); E("bouton Plus chef");
+        await Clic(Bouton("BLUE LEAD", d => d is SofcomSquadPerson)); E("bouton Chef"); await Shot(w, "3-chef");
+        await Clic(Bouton("Retirer", d => d is SofcomSquadPerson)); E("bouton Plus chef");
         await Glisse(Texte("Kestrel (toi)"), Texte("RED 1")); E("nom glisse sur RED 1"); await Glisse(Texte("Kestrel (toi)"), Texte("Sans place")); E("nom glisse sur Sans place");
         await Glisse(Texte("Kestrel (toi)"), Texte("RED 2")); E("nom glisse sur RED 2"); await Clic(Bouton("Quitter ma place", _ => true)); E("quitter");
         await Clic(Cherche<System.Windows.Controls.RadioButton>(w, q => (q.Content as string) == "Organigramme")); E("onglet " + vm.ShowTree); await Clic(Bouton("Modifier", _ => true)); _log.WriteLine("  souris modifier " + vm.Tree.IsEditing);
