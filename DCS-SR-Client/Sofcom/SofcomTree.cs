@@ -130,6 +130,9 @@ public static class SofcomTree
         return table.Channels[channel - 1].Name;
     }
 
+    /// <summary>What the leader of a team is called: RED LEAD. It follows the name of the team.</summary>
+    public static string Title(string team) => team.Length == 0 ? "" : $"{team} LEAD";
+
     /// <summary>Without the groups that do not exist, and without a team that is not the one of the group.</summary>
     public static SofcomPost Clean(SofcomProfile table, SofcomPost post)
     {
