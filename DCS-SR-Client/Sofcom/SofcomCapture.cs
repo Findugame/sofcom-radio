@@ -91,8 +91,9 @@ public static class SofcomCapture
         var x = Autre(); x.Reset(); x.SetCode("un autre code", SofcomTable.GetPrivateKey("un autre code"), true); for (var k = 0; k < 6; k++) x.Publish(x.Current); var pirate = x.Payload; var idPirate = x.Id;
         merlin.Say(Z + "0;;;1;" + idPirate + ";T=" + pirate); await L("tableau d'un autre code, version 7 : refuse, version " + T.Version);
         merlin.Say(Z + "0;;;1;9-abcdef;T=" + bon[..20] + (bon[20] == 'A' ? 'B' : 'A') + bon[21..]); await L("tableau abime : refuse, version " + T.Version); merlin.Say(Z + "0;;;1;" + T.Id);
-        osprey.Say(Z + "1;SUNRAY;;1;" + T.Id + ";" + me + "=1=RED 1=RED;" + swift.Guid + "=1=BLUE 1="); await L("SUNRAY me met dans RED 1, chef de RED"); vm.ShowList = true; await Shot(w, "5-liste"); vm.ShowTree = true; await Shot(w, "6-orga");
+        osprey.Say(Z + "1;SUNRAY;;1;" + T.Id + ";" + me + "=1=RED 1=RED;" + swift.Guid + "=1=BLUE 1="); await L("SUNRAY me met dans RED 1, chef de RED"); vm.ShowList = true; await Shot(w, "5-liste"); vm.ShowTree = true; await Task.Delay(4000); await Shot(w, "6-orga");
         osprey.Say(Z + "1;SUNRAY;;1;" + idBon + ";T=" + bon); await L("Osprey envoie la version " + T.Version + " : RED devient ROUGE"); merlin.Say(Z + "1;SQUAD AIR;;1;" + T.Id + ";" + me + "=5=AIR 1="); await L("le chef AIR me veut dans AIR 1 : refuse");
+        sq.Rows.OfType<SofcomSquadRow>().First(q => q.Channel.Name == "SQUAD AIR").FoldCommand.Execute(null);
         sq.Place(Per("Merlin").Member, "RED 2"); await L("je veux prendre le chef AIR : refuse"); merlin.Say(Z + "2;;;1;" + T.Id); await Task.Delay(700); sq.Place(Per("Merlin").Member, "RED 2"); await L("Merlin sans place : je le prends");
         // allumer, eteindre, limite, oreille, volume, touches
         C("BLUE").ToggleTalkCommand.Execute(null); await L("je parle sur BLUE, il s'allume"); foreach (var n in new[] { "BLUE 1", "BLUE 2", "SUPPORT", "SQUAD AIR", "AIR 1", "AIR 2" }) C(n).ToggleMuteCommand.Execute(null); await L("dix au plus");
