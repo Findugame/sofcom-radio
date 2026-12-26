@@ -66,26 +66,26 @@ public static class SofcomCapture
     {
         var me = Singletons.ClientStateSingleton.Instance.ShortGUID; var sq = vm.Squad;
         var osprey = await Faux.New("Osprey", "EAM;S1;0;;;1"); var swift = await Faux.New("Swift", "EAM"); var merlin = await Faux.New("Merlin", "EAM;S1;0;;;1");
-        string Liste() => string.Join(" ", sq.Rows.Select(r => r is SofcomSquadRow x ? "[" + x.Channel.ShortName + " " + x.CountText + "]" : ((SofcomSquadPerson)r).Name + "/" + ((SofcomSquadPerson)r).Note + ((SofcomSquadPerson)r).LeadsText)) + " || " + string.Join(",", sq.Unplaced.Select(u => u.Name));
+        string Liste() => string.Join(" ", sq.Rows.Select(r => r is SofcomSquadRow x ? "[" + x.Channel.ShortName + " " + x.CountText + "]" : ((SofcomSquadPerson)r).Name + "/" + ((SofcomSquadPerson)r).Note + ((SofcomSquadPerson)r).LeadsText)) + " || " + string.Join(",", sq.Unplaced.Select(u => u.Name)) + " || libres " + string.Join(",", sq.Free.Select(u => u.Name + "/" + u.Note));
         string Canaux() => "ecoute " + string.Join(",", vm.Channels.Where(c => !c.IsMuted).Select(c => c.ShortName)) + " | son " + string.Join(",", live.radios.Skip(1).Where(r => r.volume > 0).Select(r => r.name)) + " | arme " + SofcomTalk.ArmedMask + " | allumes " + live.radios.Skip(1).Count(r => r.modulation != Common.Models.Player.Modulation.DISABLED);
         async Task L(string t) { await Task.Delay(1500); osprey.Seen.TryGetValue(me, out var m); _log.WriteLine($"* {t}\n    {Liste()}\n    {Canaux()}\n    recu par Osprey: {m?.RadioInfo.unit} ({m?.RadioInfo.radios.Count(r => r.modulation != Common.Models.Player.Modulation.DISABLED)} canaux) avis '{vm.Notice}'"); }
-        SofcomMember Qui(string n) => sq.Rows.OfType<SofcomSquadPerson>().Concat(sq.Unplaced).First(p => p.Member.Name == n || (n == "" && p.IsMe)).Member;
+        SofcomMember Qui(string n) => sq.Rows.OfType<SofcomSquadPerson>().Concat(sq.Unplaced).Concat(sq.Free).First(p => p.Member.Name == n || (n == "" && p.IsMe)).Member;
         SofcomSquadPerson Per(string n) => sq.Rows.OfType<SofcomSquadPerson>().First(p => p.Member.Name == n || (n == "" && p.IsMe));
         void Chef(string n) => Per(n).LeaderCommand.Execute(null);
         vm.ShowStrips = true; vm.Channels[4].ToggleMuteCommand.Execute(null); SofcomTalk.SetArmedMask(6); await L("mode libre, SUPPORT coupe");
-        vm.ShowSquad = true; await L("mode escouade, sans place"); await Shot(w, "5-escouade0");
+        vm.SquadModeCommand.Execute(null); await L("mode escouade, sans place"); await Shot(w, "5-escouade0");
         merlin.Say("EAM;S1;1;RED 1;;1;" + me + "=1=BLUE 2="); await L("Merlin n'est pas chef : ordre ignore");
         sq.Place(Qui("Osprey"), "RED"); await L("je ne suis pas chef : refuse");
         osprey.Say("EAM;S1;1;SUNRAY;;1;" + me + "=1=RED 1=;" + swift.Guid + "=1=BLUE 1="); await L("SUNRAY me met dans RED 1");
         vm.Channels[0].ToggleMuteCommand.Execute(null); await L("je veux entendre les chefs"); await Shot(w, "6-joueur");
-        vm.ShowTree = true; await L("retour en libre"); vm.ShowSquad = true; await L("retour en escouade");
+        vm.FreeModeCommand.Execute(null); await L("retour en libre"); vm.SquadModeCommand.Execute(null); await L("retour en escouade");
         Chef(""); await L("je deviens chef de RED"); await Shot(w, "7-chef");
-        merlin.Say("EAM;S1;1;RED 1;;0"); await L("Merlin en libre"); sq.Place(Qui("Merlin"), "RED 2"); merlin.Say("EAM;S1;2;RED 2;;1"); await L("je place Merlin dans RED 2");
+        merlin.Say("EAM;S1;1;RED 1;;0"); await L("Merlin en libre"); await Shot(w, "7-separes"); merlin.Say("EAM;S1;1;RED 1;;1"); await L("Merlin revient"); sq.Place(Qui("Merlin"), "RED 2"); merlin.Say("EAM;S1;2;RED 2;;1"); await L("je place Merlin dans RED 2");
         Chef("Merlin"); await L("je passe RED a Merlin, il n'a pas repondu"); merlin.Say("EAM;S1;3;RED 2;RED;1"); await L("Merlin a obei : je ne suis plus chef");
         merlin.Say("EAM;S1;3;RED 2;RED;1;" + me + "=9=SUPPORT="); await L("Merlin me met dans SUPPORT"); Chef(""); await L("chef de SUPPORT"); var ov = new SofcomOverlay(vm, () => { }); ov.Show(); await Shot(ov, "8-reduit"); ov.Close();
         sq.Place(Qui(""), "SQUAD"); await L("SQUAD"); sq.Place(Qui("Swift"), "BLUE 2"); await L("Swift BLUE 2"); osprey.Say("EAM;S1;1;SUNRAY;;1"); await L("SUNRAY oublie Swift : je le garde"); Set(vm.Channels[1], "IsReceiving", true); await Shot(w, "8-squad");
         await Task.Delay(1500); _log.WriteLine("* garde " + vm.Settings.Place + " / " + vm.Settings.Leads + " / libre " + vm.Settings.ArmedChannels + " / escouade " + vm.Settings.SquadArmed);
-        sq.LeaveCommand.Execute(null); await L("sans place"); osprey.Close(); swift.Close(); merlin.Close(); await Task.Delay(800); vm.ShowTree = true; vm.Channels[4].ToggleMuteCommand.Execute(null); await L("libre, comme au debut");
+        sq.LeaveCommand.Execute(null); await L("sans place"); osprey.Close(); swift.Close(); merlin.Close(); await Task.Delay(800); vm.FreeModeCommand.Execute(null); vm.ShowTree = true; vm.Channels[4].ToggleMuteCommand.Execute(null); await L("libre, comme au debut");
         static SofcomProfiles P() => SofcomProfiles.Instance;
     }
 
@@ -136,8 +136,9 @@ public static class SofcomCapture
             P.SetFrequency(3, 299.5); await Task.Delay(500); _log.WriteLine("RED change: " + live.radios[3].freq / 1e6);
             vm.Channels[1].Volume = 30; await Task.Delay(300); _log.WriteLine("volume SQUAD " + live.radios[2].volume);
             for (var k = 0; k < 2; k++) { await Task.Run(() => Common.Network.Singletons.EventBus.Instance.PublishOnUIThreadAsync(new Singletons.ToogleAwacsRadioOverlayMessage())); await Task.Delay(900); _log.WriteLine("touche fenetre: reduite " + Application.Current.Windows.OfType<SofcomOverlay>().Any(o => o.IsVisible) + " grande " + w.IsVisible); }
+            vm.SquadModeCommand.Execute(null); _log.WriteLine("escouade avant de quitter " + vm.IsSquadMode);
             await Out(); _log.WriteLine("grande fenetre revenue " + w.IsVisible);
-            await Go("deuxieme connexion"); _log.WriteLine("RED garde " + live.radios[3].freq / 1e6 + " volume " + live.radios[2].volume);
+            await Go("deuxieme connexion"); _log.WriteLine("reconnecte en libre " + vm.IsFreeMode); _log.WriteLine("RED garde " + live.radios[3].freq / 1e6 + " volume " + live.radios[2].volume);
             Vue(); await Out(); await Go("depuis la console");
             foreach (var pr in Process.GetProcessesByName("SRS-Server-Commandline")) pr.Kill(); await Task.Delay(4000); _log.WriteLine($"serveur coupe: en ligne {vm.IsOnline} erreur '{vm.Error}'");
             await Task.Delay(1500); await Go("serveur eteint");
