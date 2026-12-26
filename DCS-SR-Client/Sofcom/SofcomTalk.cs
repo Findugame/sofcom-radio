@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Network.DCS.Models.DCSState;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Models.Player;
@@ -29,6 +30,17 @@ public static class SofcomTalk
 
     /// <summary>true when a channel's own key arms that channel instead of talking on it</summary>
     public static bool KeysChoose { get; set; }
+
+    /// <summary>
+    ///     In the squad mode: the radio of a channel of the table, or 0 when it is off. Null in the free mode.
+    /// </summary>
+    public static Func<int, int> SquadRadio { get; set; }
+
+    /// <summary>In the squad mode: the radios that are on, in the order of the list.</summary>
+    public static Func<List<int>> SquadOrder { get; set; }
+
+    /// <summary>The key of a channel that is off was pressed.</summary>
+    public static Action<int> SquadKeyOnDark { get; set; }
 
     public static int ArmedMask => _armed;
     public static int ArmedCount => BitOperations.PopCount((uint)_armed);
@@ -74,7 +86,10 @@ public static class SofcomTalk
         foreach (var bind in binds)
         {
             var input = bind.MainDevice.InputBind;
-            var isChannel = input >= InputBinding.Switch1 && input <= InputBinding.Switch10;
+            var isSquad = SquadRadio != null;
+            var isChannel = isSquad
+                ? input >= InputBinding.Squad1 && input <= InputBinding.Squad20
+                : input >= InputBinding.Switch1 && input <= InputBinding.Switch10;
 
             if (!isChannel && input != InputBinding.Ptt && input != InputBinding.NextRadio &&
                 input != InputBinding.PreviousRadio) continue;
@@ -87,15 +102,28 @@ public static class SofcomTalk
             }
 
             var isNew = _down.Add(input);
+            var radio = 0;
+
+            if (isChannel)
+            {
+                radio = isSquad ? SquadRadio(input - InputBinding.Squad1 + 1) : input - InputBinding.Switch1 + 1;
+
+                if (radio == 0)
+                {
+                    // it goes on, and the voice follows if the key is still down
+                    if (isNew) SquadKeyOnDark?.Invoke(input - InputBinding.Squad1 + 1);
+                    continue;
+                }
+            }
 
             if (input == InputBinding.Ptt)
                 talk = true;
             else if (isChannel && !KeysChoose)
-                mask |= 1 << (input - InputBinding.Switch1 + 1);
+                mask |= 1 << radio;
             else if (!isNew)
                 continue;
             else if (isChannel)
-                ArmOnly(input - InputBinding.Switch1 + 1);
+                ArmOnly(radio);
             else
                 Step(input == InputBinding.NextRadio ? 1 : -1);
         }
@@ -121,20 +149,21 @@ public static class SofcomTalk
         return mask != 0;
     }
 
-    private static bool ArmOnly(int channel)
+    private static void ArmOnly(int radio)
     {
-        if (SofcomProfiles.Instance.Current.Channels[channel - 1].Frequency == 0) return false;
-        SetArmedMask(1 << channel);
-        return true;
+        if (SofcomProfiles.Instance.IsRadioOn(radio)) SetArmedMask(1 << radio);
     }
 
     /// <summary>Goes to the next channel in use, and back to the first one after the last.</summary>
     private static void Step(int direction)
     {
-        var from = _armed == 0 ? (direction > 0 ? 0 : 1) : BitOperations.TrailingZeroCount((uint)_armed);
+        var order = SquadOrder?.Invoke() ??
+                    Enumerable.Range(1, ChannelCount).Where(SofcomProfiles.Instance.IsRadioOn).ToList();
+        if (order.Count == 0) return;
 
-        for (var i = 1; i <= ChannelCount; i++)
-            if (ArmOnly((from - 1 + direction * i + ChannelCount * 2) % ChannelCount + 1)) return;
+        var from = order.FindIndex(IsArmed);
+        if (from < 0) from = direction > 0 ? -1 : 0;
+        SetArmedMask(1 << order[(from + direction + order.Count) % order.Count]);
     }
 
     public static void Release()

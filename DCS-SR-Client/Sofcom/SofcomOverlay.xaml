@@ -77,7 +77,7 @@
                 </StackPanel>
             </Border>
 
-            <ItemsControl Margin="6,6,6,0" ItemsSource="{Binding Channels}">
+            <ItemsControl Margin="6,6,6,0" ItemsSource="{Binding SmallChannels, Mode=OneWay}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border x:Name="Row"

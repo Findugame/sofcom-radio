@@ -12,13 +12,16 @@ public class SofcomGroup : PropertyChangedBaseClass
 {
     private readonly int _mask;
 
-    public SofcomGroup(string leader, IEnumerable<int> channels)
+    private readonly SofcomSquadChannels _owner;
+
+    public SofcomGroup(string leader, IEnumerable<int> channels, SofcomSquadChannels owner)
     {
         Text = $"ALL {leader}";
+        _owner = owner;
         _mask = channels.Aggregate(0, (mask, n) => mask | (1 << n));
         ToggleCommand = new DelegateCommand(() =>
         {
-            SofcomTalk.SetArmedMask(IsOn ? 0 : _mask);
+            owner.ToggleAll(_mask);
             Refresh();
         });
         Refresh();
@@ -30,48 +33,46 @@ public class SofcomGroup : PropertyChangedBaseClass
 
     public void Refresh()
     {
-        IsOn = SofcomTalk.ArmedMask == _mask;
+        IsOn = _owner.ArmedMask == _mask;
     }
 }
 
-/// <summary>The organisation chart, and the mode to change it.</summary>
+/// <summary>The organisation chart of the squad mode, and the way to change it for everyone with the edit code.</summary>
 public class SofcomTreeViewModel : PropertyChangedBaseClass
 {
     private readonly SofcomViewModel _parent;
-    private SofcomProfile _before;
-    private long _unlockUntil;
 
     public SofcomTreeViewModel(SofcomViewModel parent)
     {
         _parent = parent;
-        Selected = parent.Channels[0];
+        Selected = parent.Live.Channels[0];
+        CanEdit = Table.CanEdit;
 
         EditCommand = new DelegateCommand(StartEditing);
-        DoneCommand = new DelegateCommand(() => IsEditing = false);
-        CancelCommand = new DelegateCommand(Cancel);
+        DoneCommand = new DelegateCommand(Publish);
+        CancelCommand = new DelegateCommand(StopEditing);
         AddCommand = new DelegateCommand(Add);
-        LockCommand = new DelegateCommand(ToggleLock);
-        LockText = GetLockText();
         RemoveCommand = new DelegateCommand(p => Remove((SofcomChannelViewModel)p));
     }
 
     public SofcomChannelViewModel Selected { get; set; }
     public bool IsEditing { get; private set; }
     public bool IsNotEditing => !IsEditing;
-    public bool CanEdit => !IsEditing && !IsLocked;
-    public bool IsLocked { get; private set; } = Profile.PlacesLocked;
-    public string LockText { get; private set; }
+
+    /// <summary>Only with the edit code, see the settings.</summary>
+    public bool CanEdit { get; private set; }
+
+    public bool CanStartEditing => CanEdit && !IsEditing;
 
     public ICommand EditCommand { get; }
     public ICommand DoneCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand AddCommand { get; }
-    public ICommand LockCommand { get; }
     public ICommand RemoveCommand { get; }
 
     public List<SofcomGroup> Groups { get; } = new();
 
-    private static SofcomProfile Profile => SofcomProfiles.Instance.Current;
+    private static SofcomTable Table => SofcomTable.Instance;
 
     /// <summary>The view must be drawn again.</summary>
     public event Action LayoutChanged;
@@ -79,97 +80,82 @@ public class SofcomTreeViewModel : PropertyChangedBaseClass
     public void Refresh()
     {
         foreach (var group in Groups) group.Refresh();
-
-        if (_unlockUntil == 0 || DateTime.Now.Ticks <= _unlockUntil) return;
-        _unlockUntil = 0;
-        LockText = GetLockText();
     }
 
-    /// <summary>Another profile, or the same one changed from anywhere.</summary>
-    public void OnProfileChanged()
+    /// <summary>Another version of the table, or the edit code was given or forgotten.</summary>
+    public void OnTableChanged()
     {
-        if (IsEditing && (Profile.Locked || Profile.Name != _before.Name)) IsEditing = false;
-        _unlockUntil = 0;
-        IsLocked = Profile.PlacesLocked;
-        LockText = GetLockText();
-        if (!Selected.IsUsed) Selected = _parent.Channels.FirstOrDefault(c => c.IsUsed) ?? _parent.Channels[0];
+        CanEdit = Table.CanEdit;
+        if (Table.Draft == null) IsEditing = false;
+        if (!IsUsed(Selected)) Selected = _parent.Live.Channels.FirstOrDefault(IsUsed) ?? _parent.Live.Channels[0];
         LayoutChanged?.Invoke();
+    }
+
+    private static bool IsUsed(SofcomChannelViewModel channel)
+    {
+        return Table.Shown.Channels[channel.Number - 1].Name.Length > 0;
     }
 
     public void Move(int channel, int parent, int? next)
     {
-        if (!SofcomTree.Move(Profile, channel, parent, next))
-        {
+        if (Table.Draft == null) return;
+
+        if (!SofcomTree.Move(Table.Draft, channel, parent, next))
             _parent.ShowNotice("Un canal ne peut pas aller sous un canal qui dépend de lui.");
-            return;
-        }
-
-        SofcomProfiles.Instance.SaveTree();
-    }
-
-    private static string GetLockText()
-    {
-        return Profile.PlacesLocked ? "Déverrouiller les places" : "Verrouiller les places";
-    }
-
-    private void ToggleLock()
-    {
-        if (Profile.Locked)
-        {
-            _parent.ShowNotice("Ce profil est verrouillé. Déverrouille-le dans le menu « Profil ».");
-            return;
-        }
-
-        // two clicks to unlock, like the profile
-        if (IsLocked && _unlockUntil == 0)
-        {
-            _unlockUntil = DateTime.Now.AddSeconds(4).Ticks;
-            LockText = "Clique encore pour déverrouiller";
-            return;
-        }
-
-        SofcomProfiles.Instance.SetPlacesLocked(!IsLocked);
+        else
+            LayoutChanged?.Invoke();
     }
 
     private void StartEditing()
     {
-        if (Profile.Locked)
-        {
-            _parent.ShowNotice("Ce profil est verrouillé. Déverrouille-le dans le menu « Profil ».");
-            return;
-        }
-
-        _before = Profile.Copy(Profile.Name);
+        if (!Table.CanEdit) return;
+        Table.Draft = Table.Current.Copy(Table.Current.Name);
         IsEditing = true;
         LayoutChanged?.Invoke();
     }
 
-    private void Cancel()
+    /// <summary>Forgets the changes.</summary>
+    public void StopEditing()
     {
+        if (!IsEditing) return;
+        Table.Draft = null;
         IsEditing = false;
-        SofcomProfiles.Instance.Restore(_before);
+        foreach (var channel in _parent.Live.Channels) channel.ReloadProfile();
+        LayoutChanged?.Invoke();
+    }
+
+    private void Publish()
+    {
+        if (Table.Draft != null) Table.Publish(Table.Draft);
     }
 
     private void Add()
     {
-        var number = Profile.Channels.FindIndex(c => c.Frequency == 0) + 1;
+        var draft = Table.Draft;
+        if (draft == null) return;
+
+        var number = draft.Channels.FindIndex(c => c.Name.Length == 0) + 1;
         if (number == 0)
         {
-            _parent.ShowNotice("Les 10 canaux sont déjà utilisés. Enlèves-en un d'abord.");
+            _parent.ShowNotice($"Les {SofcomTable.MaxChannels} canaux sont déjà utilisés. Enlèves-en un d'abord.");
             return;
         }
 
-        // a frequency nobody uses yet, to be changed in the box
-        var frequency = 300.0;
-        while (Profile.Channels.Any(c => Math.Abs(c.Frequency - frequency) < 0.0005)) frequency++;
-        SofcomProfiles.Instance.SetChannel(number, $"Canal {number}", frequency);
+        var name = 1;
+        while (draft.Channels.Any(c => c.Name == $"CANAL {name}")) name++;
+        draft.Channels[number - 1] = new SofcomChannel { Name = $"CANAL {name}", Parent = SofcomTree.Aside };
+        _parent.Live.Channels[number - 1].ReloadProfile();
         Move(number, SofcomTree.Aside, null);
     }
 
     private void Remove(SofcomChannelViewModel channel)
     {
+        if (Table.Draft == null) return;
+
         // aside first, so the channels under it stay in the chart
-        Move(channel.Number, SofcomTree.Aside, null);
-        SofcomProfiles.Instance.SetChannel(channel.Number, "", 0);
+        SofcomTree.Move(Table.Draft, channel.Number, SofcomTree.Aside);
+        Table.Draft.Channels[channel.Number - 1] = new SofcomChannel { Parent = SofcomTree.Aside };
+        channel.ReloadProfile();
+        LayoutChanged?.Invoke();
     }
 }

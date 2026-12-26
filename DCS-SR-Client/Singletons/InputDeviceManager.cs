@@ -777,8 +777,10 @@ public class InputDeviceManager : IDisposable
 
         //REMEMBER TO UPDATE THIS WHEN NEW BINDINGS ARE ADDED
         //MIN + MAX bind numbers
-        for (var i = (int)InputBinding.Intercom; i <= (int)InputBinding.AwacsOverlayToggle; i++)
+        for (var i = (int)InputBinding.Intercom; i <= (int)InputBinding.Squad20; i++)
         {
+            // SOFCOM: the squad keys come after the ones SRS reads
+            if (i > (int)InputBinding.AwacsOverlayToggle && i < (int)InputBinding.Squad1) continue;
             if (!currentInputProfile.ContainsKey((InputBinding)i)) continue;
 
             var input = currentInputProfile[(InputBinding)i];

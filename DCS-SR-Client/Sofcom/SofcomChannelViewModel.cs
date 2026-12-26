@@ -5,21 +5,24 @@ using Ciribob.DCS.SimpleRadio.Standalone.Client.Singletons;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Utils;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Helpers;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Settings;
+using InputBinding = Ciribob.DCS.SimpleRadio.Standalone.Common.Settings.InputBinding;
 
 namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 
-/// <summary>One of the ten channels, shown in the console and in the small window.</summary>
+/// <summary>
+///     One of the ten channels of the free mode, shown in the console and in the small window.
+///     See SofcomSquadChannelViewModel for the ones of the squad mode.
+/// </summary>
 public class SofcomChannelViewModel : PropertyChangedBaseClass
 {
-    private readonly SofcomViewModel _parent;
-    private double _volume;
+    protected readonly SofcomViewModel _parent;
+    protected double _volume;
 
     public SofcomChannelViewModel(int number, SofcomViewModel parent)
     {
         Number = number;
         _parent = parent;
-        _volume = Math.Clamp(parent.Settings.Volumes[number - 1], 0, 100);
-        IsMuted = parent.Settings.MutedNow[number - 1];
+        LoadLevel();
 
         ToggleTalkCommand = new DelegateCommand(ToggleTalk);
         ToggleMuteCommand = new DelegateCommand(ToggleMute);
@@ -29,6 +32,11 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
 
     public int Number { get; }
 
+    /// <summary>The SRS radio it is on, or 0 when it is off.</summary>
+    protected virtual int Radio => Number;
+
+    protected virtual InputBinding Key => SofcomKeys.ForChannel(Number);
+
     public ICommand ToggleTalkCommand { get; }
     public ICommand ToggleMuteCommand { get; }
     public ICommand KeyCommand { get; }
@@ -36,10 +44,10 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     public bool IsUsed { get; private set; }
     public bool IsSelected { get; private set; }
     public bool IsArmed { get; private set; }
-    public bool IsMuted { get; private set; }
+    public bool IsMuted { get; protected set; }
     public bool IsTransmitting { get; private set; }
     public bool IsReceiving { get; private set; }
-    public string Status { get; private set; } = "";
+    public string Status { get; protected set; } = "";
     public string Talker => IsReceiving ? Status : "";
     public string KeyText { get; private set; }
     public string KeyLabel { get; private set; }
@@ -58,9 +66,9 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
 
     public string MuteHelp => IsMuted ? "Canal coupé. Clique pour l'écouter." : "Tu écoutes ce canal. Clique pour le couper.";
 
-    private SofcomChannel Channel => SofcomProfiles.Instance.Current.Channels[Number - 1];
+    protected virtual SofcomChannel Channel => SofcomProfiles.Instance.Current.Channels[Number - 1];
 
-    public string Name
+    public virtual string Name
     {
         get => Channel.Name;
         set
@@ -74,7 +82,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
 
     public string ShortName => string.IsNullOrEmpty(Name) ? $"Canal {Number}" : Name;
 
-    public string Frequency
+    public virtual string Frequency
     {
         get => Channel.Frequency == 0 ? "" : Channel.Frequency.ToString("0.000", CultureInfo.InvariantCulture);
         set
@@ -91,16 +99,19 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
                     $"Fréquence refusée : tape un nombre de {SofcomProfiles.MinFrequency} à {SofcomProfiles.MaxFrequency}.");
 
             NotifyPropertyChanged(nameof(Frequency));
-            var wasUsed = IsUsed;
             Refresh();
-            if (wasUsed != IsUsed) _parent.Tree.OnProfileChanged();
         }
     }
 
     // ---- which ear: -1 left, 0 both, 1 right. SRS keeps it with the player's other settings ----
 
     private ProfileSettingsKeys PanKey => ProfileSettingsKeys.Radio1Channel + (Number - 1);
-    private double Pan => GlobalSettingsStore.Instance.ProfileSettingsStore.GetClientSettingFloat(PanKey);
+
+    protected virtual double Pan
+    {
+        get => GlobalSettingsStore.Instance.ProfileSettingsStore.GetClientSettingFloat(PanKey);
+        set => GlobalSettingsStore.Instance.ProfileSettingsStore.SetClientSettingFloat(PanKey, (float)value);
+    }
 
     public bool IsLeft
     {
@@ -120,11 +131,11 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         set => SetPan(value, 1);
     }
 
-    private void SetPan(bool isChosen, float pan)
+    private void SetPan(bool isChosen, double pan)
     {
         // the two other buttons also report that they are no longer chosen
         if (!isChosen) return;
-        GlobalSettingsStore.Instance.ProfileSettingsStore.SetClientSettingFloat(PanKey, pan);
+        Pan = pan;
         NotifyPropertyChanged(nameof(IsLeft));
         NotifyPropertyChanged(nameof(IsCenter));
         NotifyPropertyChanged(nameof(IsRight));
@@ -136,7 +147,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         set
         {
             _volume = value;
-            if (value > 0) IsMuted = false;
+            if (value > 0) OnVolumeRaised();
             NotifyPropertyChanged(nameof(Volume));
             PushVolume();
             RememberLevel();
@@ -153,7 +164,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
 
     public void ReloadKey()
     {
-        var key = SofcomKeys.Describe(SofcomKeys.ForChannel(Number));
+        var key = SofcomKeys.Describe(Key);
         KeyText = key ?? "Touche";
         KeyLabel = key == null ? "Choisir une touche" : $"Touche : {key}";
         KeyHelp = SofcomTalk.KeysChoose
@@ -161,41 +172,49 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
             : "Touche pour parler sur ce canal seulement.";
     }
 
-    private void RememberLevel()
+    protected virtual void OnVolumeRaised()
     {
-        _parent.Settings.Volumes[Number - 1] = _volume;
-        _parent.Settings.MutedNow[Number - 1] = IsMuted;
-        _parent.SaveSoon();
+        IsMuted = false;
     }
 
-    /// <summary>After going from the free mode to the squad mode, or to another group.</summary>
-    public void ReloadMuted()
+    protected virtual void LoadLevel()
     {
-        IsMuted = _parent.Settings.MutedNow[Number - 1];
-        Refresh();
+        _volume = Math.Clamp(_parent.Settings.Volumes[Number - 1], 0, 100);
+        IsMuted = _parent.Settings.Muted[Number - 1];
+    }
+
+    protected virtual void RememberLevel()
+    {
+        _parent.Settings.Volumes[Number - 1] = _volume;
+        _parent.Settings.Muted[Number - 1] = IsMuted;
+        _parent.SaveSoon();
     }
 
     private void PushVolume()
     {
+        if (Radio == 0) return;
+
         // called often: SRS goes back to full volume at every connection
         var wanted = IsMuted ? 0 : (float)(_volume / 100);
-        var radio = RadioHelper.GetRadio(Number);
-        if (radio != null && Math.Abs(radio.volume - wanted) > 0.001) RadioHelper.SetRadioVolume(wanted, Number);
+        var radio = RadioHelper.GetRadio(Radio);
+        if (radio != null && Math.Abs(radio.volume - wanted) > 0.001) RadioHelper.SetRadioVolume(wanted, Radio);
     }
 
-    public void Refresh()
+    public virtual void Refresh()
     {
         var state = ClientStateSingleton.Instance;
+        var radio = Radio;
 
         IsUsed = Channel.Frequency != 0;
-        if (!IsUsed && SofcomTalk.IsArmed(Number)) SofcomTalk.SetArmed(Number, false);
+        if (!IsUsed && radio != 0 && SofcomTalk.IsArmed(radio)) SofcomTalk.SetArmed(radio, false);
 
         PushVolume();
         IsSelected = _parent.Tree?.Selected == this;
-        IsArmed = SofcomTalk.IsArmed(Number);
-        IsTransmitting = IsUsed && state.RadioSendingState.IsSending && (SofcomTalk.Pressed & (1 << Number)) != 0;
+        IsArmed = radio != 0 && SofcomTalk.IsArmed(radio);
+        IsTransmitting = IsUsed && radio != 0 && state.RadioSendingState.IsSending &&
+                         (SofcomTalk.Pressed & (1 << radio)) != 0;
 
-        var receiving = state.RadioReceivingState[Number];
+        var receiving = radio == 0 ? null : state.RadioReceivingState[radio];
         IsReceiving = IsUsed && receiving is { IsReceiving: true };
 
         if (IsReceiving)
@@ -208,17 +227,17 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
             Status = "";
     }
 
-    private void ToggleTalk()
+    protected virtual void ToggleTalk()
     {
         if (!IsUsed) return;
 
-        if (!SofcomTalk.SetArmed(Number, !IsArmed))
+        if (!SofcomTalk.SetArmed(Radio, !IsArmed))
             _parent.ShowNotice($"Tu peux parler sur {SofcomTalk.MaxChannels} canaux à la fois, pas plus.");
 
         Refresh();
     }
 
-    private void ToggleMute()
+    protected virtual void ToggleMute()
     {
         IsMuted = !IsMuted;
         PushVolume();
@@ -232,6 +251,6 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         KeyText = "Appuie…";
         KeyLabel = "Appuie sur une touche…";
         _parent.ShowNotice("Appuie sur la touche ou le bouton voulu. Échap pour ne rien mettre.");
-        SofcomKeys.Capture(SofcomKeys.ForChannel(Number), _parent.ReloadKeys);
+        SofcomKeys.Capture(Key, _parent.ReloadKeys);
     }
 }

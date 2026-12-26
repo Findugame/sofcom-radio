@@ -23,8 +23,9 @@ public partial class SofcomSquadView : UserControl
 
     private void Stage_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        var person = Find(e.OriginalSource as DependencyObject) as SofcomSquadPerson;
-        if (person == null) return;
+        var found = Find(e.OriginalSource as DependencyObject);
+        if (found is SofcomSquadRow row) ((SofcomViewModel)DataContext).Tree.Selected = row.Channel;
+        if (found is not SofcomSquadPerson person) return;
 
         if (!person.CanMove)
         {

@@ -165,7 +165,7 @@
                     <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Touches" />
                     <ItemsControl ItemTemplate="{StaticResource KeyRow}" ItemsSource="{Binding Options.Keys}" />
 
-                    <TextBlock Style="{StaticResource Heading}" Margin="0,18,0,14" Text="La touche de chaque canal" />
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,18,0,14" Text="La touche de chaque canal, en mode Libre" />
                     <UniformGrid Height="44" Rows="1">
                         <RadioButton Content="Parle sur le canal" FontSize="16" IsChecked="{Binding Options.KeysTalk}" Style="{StaticResource SfSegment}" />
                         <RadioButton Content="Choisit le canal" FontSize="16" IsChecked="{Binding Options.KeysChoose}" Style="{StaticResource SfSegment}" />
@@ -218,6 +218,46 @@
                             Value="{Binding Options.RadioEffect}" />
                     <CheckBox Style="{StaticResource Option}" Content="Bruit de fond" IsChecked="{Binding Options.BackgroundNoise}" />
                     <CheckBox Style="{StaticResource Option}" Content="Tonalité OTAN pendant qu'on parle" IsChecked="{Binding Options.NatoTone}" />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="Escouade">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Width="600"
+                            Margin="44,28,24,28"
+                            HorizontalAlignment="Left"
+                            TextElement.Foreground="{StaticResource SfText}">
+
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Code de modification" />
+                    <TextBlock Margin="0,0,0,14"
+                               Text="Avec le code, tu peux modifier l'organigramme de l'escouade. Tes changements arrivent chez tout le monde."
+                               TextWrapping="Wrap" />
+                    <DockPanel Visibility="{Binding Options.HasNoCode, Converter={StaticResource SfVisible}}">
+                        <Button Margin="8,0,0,0"
+                                Command="{Binding Options.ApplyCodeCommand}"
+                                Content="{Binding Options.ApplyCodeText}"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource SfButton}" />
+                        <TextBox AutomationProperties.Name="Code de modification"
+                                 MaxLength="60"
+                                 Style="{StaticResource SfTextBox}"
+                                 Text="{Binding Options.EditCode, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                    <Button HorizontalAlignment="Left"
+                            Command="{Binding Options.ForgetCodeCommand}"
+                            Content="Oublier le code sur ce PC"
+                            Style="{StaticResource SfButton}"
+                            Visibility="{Binding Options.HasCode, Converter={StaticResource SfVisible}}" />
+                    <TextBlock Margin="0,12,0,0"
+                               Foreground="{StaticResource SfSand}"
+                               Text="{Binding Options.CodeStatus}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,30,0,14" Text="Organigramme" />
+                    <TextBlock Margin="0,0,0,14" Text="{Binding Options.TableStatus}" TextWrapping="Wrap" />
+                    <Button HorizontalAlignment="Left"
+                            Command="{Binding Options.ResetTableCommand}"
+                            Content="{Binding Options.ResetTableText}"
+                            Style="{StaticResource SfButton}" />
                 </StackPanel>
             </ScrollViewer>
         </TabItem>

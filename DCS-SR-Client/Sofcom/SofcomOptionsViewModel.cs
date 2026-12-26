@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Utils;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Helpers;
@@ -71,6 +72,18 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
         };
         ChannelKeys = Enumerable.Range(1, SofcomTalk.ChannelCount).Select(i =>
             new SofcomKeyRow(() => ChannelLabel(i), SofcomKeys.ForChannel(i), parent)).ToList();
+
+        ApplyCodeCommand = new DelegateCommand(async () => await ApplyCodeAsync());
+        ForgetCodeCommand = new DelegateCommand(() =>
+        {
+            parent.Tree.StopEditing();
+            SofcomTable.Instance.ForgetCode();
+            CodeStatus = "";
+            ReloadCode();
+            parent.Tree.OnTableChanged();
+        });
+        ResetTableCommand = new DelegateCommand(ResetTable);
+        ReloadCode();
 
         SrsWindowCommand = new DelegateCommand(() => OpenSrsWindow?.Invoke());
         UninstallCommand = new DelegateCommand(() => Uninstall?.Invoke());
@@ -229,6 +242,109 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
 
     public string RadioEffectText => RadioEffect == 0 ? "Voix claire" : $"{RadioEffect:0} %";
 
+    // ---- squad: the code to change the chart ----
+
+    private bool _isCheckingCode;
+    private bool _mayCreateTable;
+    private bool _mayReset;
+    private string _editCode = "";
+
+    public ICommand ApplyCodeCommand { get; }
+    public ICommand ForgetCodeCommand { get; }
+    public ICommand ResetTableCommand { get; }
+
+    public string EditCode
+    {
+        get => _editCode;
+        set
+        {
+            _editCode = value ?? "";
+            _mayCreateTable = false;
+            ApplyCodeText = "Valider";
+            CodeStatus = "";
+        }
+    }
+
+    public string ApplyCodeText { get; private set; } = "Valider";
+    public string CodeStatus { get; private set; } = "";
+    public bool HasCode { get; private set; }
+    public bool HasNoCode => !HasCode;
+    public string TableStatus { get; private set; } = "";
+    public string ResetTableText { get; private set; } = "Revenir à l'organigramme de départ";
+
+    public void ReloadCode()
+    {
+        var table = SofcomTable.Instance;
+        HasCode = table.HasCode;
+        TableStatus = table.Version == 0
+            ? "Tu n'as pas encore reçu l'organigramme de l'unité. Il arrive tout seul quand quelqu'un qui l'a est connecté."
+            : $"Tu as la version {table.Version} de l'organigramme.";
+    }
+
+    private async Task ApplyCodeAsync()
+    {
+        if (_isCheckingCode) return;
+
+        var code = _editCode;
+        if (code.Trim().Length < SofcomTable.MinCodeLength)
+        {
+            CodeStatus = $"Le code doit avoir au moins {SofcomTable.MinCodeLength} caractères.";
+            return;
+        }
+
+        _isCheckingCode = true;
+        CodeStatus = "Vérification…";
+        var mayCreate = _mayCreateTable;
+
+        try
+        {
+            var key = await Task.Run(() => SofcomTable.GetPrivateKey(code));
+
+            switch (SofcomTable.Instance.SetCode(code, key, mayCreate))
+            {
+                case SofcomTable.CodeResult.Wrong:
+                    CodeStatus = "Ce n'est pas le bon code.";
+                    break;
+
+                case SofcomTable.CodeResult.NoTableYet:
+                    _mayCreateTable = true;
+                    ApplyCodeText = "Créer";
+                    CodeStatus = "Personne ne t'a encore envoyé d'organigramme. Si c'est toi qui le crées pour l'unité, " +
+                                 "clique sur « Créer ». Sinon, connecte-toi d'abord avec quelqu'un qui l'a.";
+                    break;
+
+                case SofcomTable.CodeResult.Accepted:
+                    EditCode = "";
+                    CodeStatus = "Code accepté. Le bouton « Modifier » est dans l'organigramme, en mode Escouade.";
+                    ReloadCode();
+                    _parent.Tree.OnTableChanged();
+                    break;
+            }
+        }
+        finally
+        {
+            _isCheckingCode = false;
+        }
+    }
+
+    private void ResetTable()
+    {
+        // two clicks, the frequencies received from the others are lost
+        if (!_mayReset)
+        {
+            _mayReset = true;
+            ResetTableText = "Clique encore pour confirmer";
+            return;
+        }
+
+        _mayReset = false;
+        ResetTableText = "Revenir à l'organigramme de départ";
+        CodeStatus = "";
+        SofcomTable.Instance.Reset();
+        ReloadCode();
+        _parent.Tree.OnTableChanged();
+    }
+
     // ---- program ----
 
     public bool AutoConnect
@@ -250,6 +366,7 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
     public void ReloadKeys()
     {
         foreach (var key in Keys.Concat(ChannelKeys)) key.Reload();
+        ReloadCode();
     }
 
     private string ChannelLabel(int number)

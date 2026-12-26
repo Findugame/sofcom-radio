@@ -6,8 +6,8 @@ using System.Text.RegularExpressions;
 namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 
 /// <summary>
-///     Where each channel sits in the organisation chart. Channels are numbered from 1 to 10.
-///     The place is saved in the profile, so everyone who imports it sees the same chart.
+///     Where each channel sits in the organisation chart. Channels are numbered from 1.
+///     The place is saved with the channels, so everyone sees the same chart.
 /// </summary>
 public static class SofcomTree
 {
@@ -59,63 +59,119 @@ public static class SofcomTree
             IsUsed(profile, n) && ParentOf(profile, n) != Aside && IsNamed(profile, n, place.Trim()));
     }
 
-    /// <summary>The top of the chart, and the squad just under the command.</summary>
-    public static bool IsLeader(SofcomProfile profile, string place)
+    // ---- who leads what, in the squad table ----
+
+    /// <summary>The channel above the squads: everything under it is at least two levels deep.</summary>
+    public static bool IsCommand(SofcomProfile table, int channel)
     {
-        var channel = Find(profile, place);
-        if (channel == 0) return false;
-        var parent = ParentOf(profile, channel);
-        return parent == Top || (IsCommand(profile, parent) && Children(profile, channel).Count > 0);
+        return channel > 0 && ParentOf(table, channel) == Top &&
+               Children(table, channel).Any(c => Children(table, c).Count > 0);
+    }
+
+    /// <summary>The channels of the squads: under the command, with people under them.</summary>
+    public static List<int> Squads(SofcomProfile table)
+    {
+        return Children(table, Top).Where(n => IsCommand(table, n)).SelectMany(n => Children(table, n))
+            .Where(n => Children(table, n).Count > 0).ToList();
+    }
+
+    /// <summary>Everyone in the command or in the channel of a squad leads it.</summary>
+    public static bool IsLeader(SofcomProfile table, string place)
+    {
+        var channel = Find(table, place);
+        return channel != 0 && (ParentOf(table, channel) == Top || Squads(table).Contains(channel));
+    }
+
+    /// <summary>The branch just under the command somebody is in, 0 in the command itself.</summary>
+    public static int SquadOf(SofcomProfile table, string place)
+    {
+        var channel = Find(table, place);
+        if (channel == 0 || IsCommand(table, channel)) return 0;
+        while (ParentOf(table, channel) > 0 && !IsCommand(table, ParentOf(table, channel)))
+            channel = ParentOf(table, channel);
+        return channel;
     }
 
     /// <summary>
-    ///     What somebody listens to at first in the squad mode, as bits. Everyone hears his group and the ones above
-    ///     it. The leaders also share the channel of the command, and the one for the outside. All of it can be changed.
+    ///     What somebody listens to at first, as bits. Everyone hears his group and the ones above it, up to his squad.
+    ///     The leaders also share the channel of the command, and the one for the outside. The command hears the squads.
     /// </summary>
-    public static int ListensTo(SofcomProfile profile, SofcomPost post)
+    public static int ListensTo(SofcomProfile table, SofcomPost post)
     {
-        var place = Find(profile, post.Place);
-        var mask = 0;
-        for (var n = place; n > 0; n = ParentOf(profile, n))
-            if (n == place || !IsCommand(profile, n)) mask |= 1 << n;
+        var place = Find(table, post.Place);
+        if (place == 0) return ToMask(Children(table, Aside));
 
-        if (!IsBoss(profile, post)) return mask;
-        return Children(profile, Top).Where(n => IsCommand(profile, n)).Concat(Children(profile, Aside))
-            .Aggregate(mask, (bits, n) => bits | (1 << n));
+        var heard = new List<int>();
+        for (var n = place; n > 0; n = ParentOf(table, n))
+            if (n == place || !IsCommand(table, n)) heard.Add(n);
+
+        if (IsBoss(table, post))
+            heard.AddRange(Children(table, Top).Where(n => IsCommand(table, n)).Concat(Children(table, Aside)));
+        if (IsCommand(table, place)) heard.AddRange(Children(table, place));
+
+        // SRS has ten radios
+        return ToMask(heard.Distinct().Take(SofcomTalk.ChannelCount));
     }
 
-    /// <summary>The team somebody can lead: "RED" from "RED 1". Empty in the command and in the squad channel.</summary>
-    public static string TeamOf(SofcomProfile profile, string place)
+    private static int ToMask(IEnumerable<int> channels)
     {
-        var channel = Find(profile, place);
-        if (channel == 0 || IsLeader(profile, place)) return "";
+        return channels.Aggregate(0, (bits, n) => bits | (1 << n));
+    }
 
-        while (ParentOf(profile, channel) > 0 &&
-               !IsLeader(profile, profile.Channels[ParentOf(profile, channel) - 1].Name))
-            channel = ParentOf(profile, channel);
-        return profile.Channels[channel - 1].Name;
+    /// <summary>The team somebody can lead: "RED" from "RED 1". Empty in the command and in the channel of a squad.</summary>
+    public static string TeamOf(SofcomProfile table, string place)
+    {
+        var channel = Find(table, place);
+        if (channel == 0 || IsLeader(table, place)) return "";
+
+        while (ParentOf(table, channel) > 0 &&
+               !IsLeader(table, table.Channels[ParentOf(table, channel) - 1].Name))
+            channel = ParentOf(table, channel);
+        return table.Channels[channel - 1].Name;
     }
 
     /// <summary>Without the groups that do not exist, and without a team that is not the one of the group.</summary>
-    public static SofcomPost Clean(SofcomProfile profile, SofcomPost post)
+    public static SofcomPost Clean(SofcomProfile table, SofcomPost post)
     {
-        var channel = Find(profile, post.Place);
+        var channel = Find(table, post.Place);
         if (channel == 0) return SofcomPost.None;
-        var team = TeamOf(profile, post.Place);
-        return new SofcomPost(profile.Channels[channel - 1].Name,
+        var team = TeamOf(table, post.Place);
+        return new SofcomPost(table.Channels[channel - 1].Name,
             team.Equals(post.Leads, StringComparison.OrdinalIgnoreCase) ? team : "");
     }
 
-    /// <summary>A leader: the command, the squad channel, or the leader of a team. He can move the others.</summary>
-    public static bool IsBoss(SofcomProfile profile, SofcomPost post)
+    /// <summary>The same post after the table changed: a group that got another name keeps its people.</summary>
+    public static SofcomPost Follow(SofcomProfile before, SofcomProfile after, SofcomPost post)
     {
-        post = Clean(profile, post);
-        return post.Leads.Length > 0 || IsLeader(profile, post.Place);
+        return Clean(after, new SofcomPost(Rename(post.Place), Rename(post.Leads)));
+
+        string Rename(string name)
+        {
+            var channel = Find(before, name);
+            return channel == 0 || channel > after.Channels.Count ? "" : after.Channels[channel - 1].Name;
+        }
     }
 
-    private static bool IsCommand(SofcomProfile profile, int channel)
+    /// <summary>A leader: the command, a squad channel, or the leader of a team.</summary>
+    public static bool IsBoss(SofcomProfile table, SofcomPost post)
     {
-        return channel > 0 && ParentOf(profile, channel) == Top && IsNamed(profile, channel, CommandNames);
+        post = Clean(table, post);
+        return post.Leads.Length > 0 || IsLeader(table, post.Place);
+    }
+
+    /// <summary>The command moves everyone. The other leaders only move people without a group, or of their squad.</summary>
+    public static bool CanAssign(SofcomProfile table, SofcomPost boss, SofcomPost from, SofcomPost to)
+    {
+        if (!IsBoss(table, boss)) return false;
+        if (IsCommand(table, Find(table, boss.Place))) return true;
+
+        var squad = SquadOf(table, boss.Place);
+        return IsMine(from.Place) && IsMine(to.Place);
+
+        bool IsMine(string place)
+        {
+            return Find(table, place) == 0 || SquadOf(table, place) == squad;
+        }
     }
 
     /// <param name="next">place just before this channel, or at the end when null</param>
@@ -176,7 +232,9 @@ public static class SofcomTree
 
     private static bool IsUsed(SofcomProfile profile, int channel)
     {
-        return profile.Channels[channel - 1].Frequency != 0;
+        var c = profile.Channels[channel - 1];
+        // a group of the squad table exists before it has a frequency
+        return profile.IsTable ? c.Name.Length > 0 : c.Frequency != 0;
     }
 
     private static bool IsNamed(SofcomProfile profile, int channel, params string[] names)

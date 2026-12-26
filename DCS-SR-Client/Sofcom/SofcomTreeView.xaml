@@ -40,7 +40,8 @@
                                        TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                         <DockPanel Grid.Row="1">
-                            <Button Width="94"
+                            <Button x:Name="Talk"
+                                    Width="94"
                                     MinHeight="30"
                                     Command="{Binding ToggleTalkCommand}"
                                     Content="{Binding}"
@@ -54,6 +55,10 @@
                     </Grid>
                 </Border>
                 <DataTemplate.Triggers>
+                    <!--  Off: nobody is heard there  -->
+                    <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                        <Setter TargetName="Talk" Property="Opacity" Value="0.45" />
+                    </DataTrigger>
                     <DataTrigger Binding="{Binding IsSelected}" Value="True">
                         <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource SfDim}" />
                     </DataTrigger>
@@ -152,22 +157,17 @@
     <DockPanel TextElement.Foreground="{StaticResource SfText}">
         <DockPanel Margin="18,12,18,0" DockPanel.Dock="Top" LastChildFill="True">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button Command="{Binding Tree.LockCommand}"
-                        Content="{Binding Tree.LockText}"
-                        Style="{StaticResource SfButton}"
-                        Visibility="{Binding Tree.IsNotEditing, Converter={StaticResource SfVisible}}" />
-                <Button Margin="8,0,0,0"
-                        Command="{Binding Tree.EditCommand}"
+                <Button Command="{Binding Tree.EditCommand}"
                         Content="Modifier"
                         Style="{StaticResource SfButton}"
-                        Visibility="{Binding Tree.CanEdit, Converter={StaticResource SfVisible}}" />
+                        Visibility="{Binding Tree.CanStartEditing, Mode=OneWay, Converter={StaticResource SfVisible}}" />
                 <StackPanel Orientation="Horizontal" Visibility="{Binding Tree.IsEditing, Converter={StaticResource SfVisible}}">
                     <Button Command="{Binding Tree.AddCommand}" Content="Ajouter un canal" Style="{StaticResource SfButton}" />
                     <Button Margin="8,0,0,0" Command="{Binding Tree.CancelCommand}" Content="Annuler" Style="{StaticResource SfButton}" />
                     <Button Margin="8,0,0,0"
                             Background="{StaticResource SfSand}"
                             Command="{Binding Tree.DoneCommand}"
-                            Content="Terminer"
+                            Content="Terminer et envoyer"
                             Foreground="{StaticResource SfInk}"
                             Style="{StaticResource SfButton}" />
                 </StackPanel>
@@ -179,58 +179,6 @@
                        Visibility="{Binding Tree.IsEditing, Converter={StaticResource SfVisible}}" />
         </DockPanel>
 
-        <!--  Volume, listening and key of the selected channel  -->
-        <Border Padding="18,10"
-                BorderBrush="{StaticResource SfLine}"
-                BorderThickness="0,1,0,0"
-                DockPanel.Dock="Bottom"
-                Visibility="{Binding Tree.IsNotEditing, Converter={StaticResource SfVisible}}">
-            <Grid DataContext="{Binding Tree.Selected}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition />
-                    <ColumnDefinition Width="222" />
-                    <ColumnDefinition Width="116" />
-                    <ColumnDefinition Width="180" />
-                </Grid.ColumnDefinitions>
-                <TextBlock VerticalAlignment="Center"
-                           FontFamily="{StaticResource SfFontTitle}"
-                           FontSize="20"
-                           Text="{Binding ShortName}"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1"
-                           Margin="0,0,12,0"
-                           VerticalAlignment="Center"
-                           Foreground="{StaticResource SfDim}"
-                           Text="Volume" />
-                <Slider Grid.Column="2"
-                        VerticalAlignment="Center"
-                        AutomationProperties.Name="Volume"
-                        LargeChange="10"
-                        Maximum="100"
-                        Style="{StaticResource SfSlider}"
-                        Value="{Binding Volume}" />
-                <UniformGrid Grid.Column="3" Margin="12,0,0,0" Rows="1">
-                    <RadioButton Content="Gauche" IsChecked="{Binding IsLeft}" Style="{StaticResource SfSegment}" />
-                    <RadioButton Content="Les deux" IsChecked="{Binding IsCenter}" Style="{StaticResource SfSegment}" />
-                    <RadioButton Content="Droite" IsChecked="{Binding IsRight}" Style="{StaticResource SfSegment}" />
-                </UniformGrid>
-                <Button Grid.Column="4"
-                        Margin="8,0,0,0"
-                        Command="{Binding ToggleMuteCommand}"
-                        Content="{Binding}"
-                        ContentTemplate="{StaticResource SfListen}"
-                        ToolTip="{Binding MuteHelp}"
-                        Style="{StaticResource SfButton}" />
-                <Button Grid.Column="5"
-                        Margin="8,0,0,0"
-                        Command="{Binding KeyCommand}"
-                        Style="{StaticResource SfButton}">
-                    <TextBlock Text="{Binding KeyLabel}" TextTrimming="CharacterEllipsis" />
-                </Button>
-            </Grid>
-        </Border>
 
         <Grid x:Name="Stage"
               Margin="18,10,18,10"
