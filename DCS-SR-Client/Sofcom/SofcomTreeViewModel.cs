@@ -30,7 +30,9 @@ public class SofcomGroup : PropertyChangedBaseClass
 
     public void Refresh()
     {
-        IsOn = SofcomTalk.ArmedMask == _mask;
+        // a player's group may close some of these channels
+        var wanted = SofcomSquad.Instance.Filter(_mask);
+        IsOn = wanted != 0 && SofcomTalk.ArmedMask == wanted;
     }
 }
 

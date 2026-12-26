@@ -53,13 +53,8 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
 
         Options = new SofcomOptionsViewModel(this);
         Tree = new SofcomTreeViewModel(this);
-        ShowTree = Settings.ShowTree;
-        SwitchViewCommand = new DelegateCommand(() =>
-        {
-            ShowTree = !ShowTree;
-            Settings.ShowTree = ShowTree;
-            Settings.Save();
-        });
+        Squad = new SofcomSquadViewModel(this);
+        View = Settings.View ?? (Settings.ShowTree ? 1 : 0);
         ShowSettingsCommand = new DelegateCommand(() =>
         {
             Options.ReloadKeys();
@@ -96,11 +91,11 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     public List<SofcomChannelViewModel> Channels { get; }
     public SofcomOptionsViewModel Options { get; }
     public SofcomTreeViewModel Tree { get; }
+    public SofcomSquadViewModel Squad { get; }
     public SofcomUpdate Update { get; } = new();
 
     public ICommand ConnectCommand { get; }
     public ICommand ShowSettingsCommand { get; }
-    public ICommand SwitchViewCommand { get; }
     public ICommand HideSettingsCommand { get; }
     public ICommand DisconnectCommand { get; }
     public ICommand ShowFormCommand { get; }
@@ -137,9 +132,26 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     public bool ShowQuick => !ShowSettings && !IsOnline && !ShowFullForm;
     public bool ShowForm => !ShowSettings && !IsOnline && ShowFullForm;
     public bool ShowConsole => !ShowSettings && IsOnline;
-    public bool ShowTree { get; private set; }
-    public bool ShowStrips => !ShowTree;
-    public string SwitchViewText => ShowTree ? "Console" : "Organigramme";
+    public int View { get; private set; }
+
+    public bool ShowStrips
+    {
+        get => View == 0;
+        set => SetView(value, 0);
+    }
+
+    public bool ShowTree
+    {
+        get => View == 1;
+        set => SetView(value, 1);
+    }
+
+    public bool ShowSquad
+    {
+        get => View == 2;
+        set => SetView(value, 2);
+    }
+
     public string ConnectText => IsBusy ? "Connexion…" : "Se connecter";
     public string Error { get; private set; } = "";
     public bool HasError => Error.Length > 0;
@@ -261,6 +273,15 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         Settings.Save();
     }
 
+    private void SetView(bool isChosen, int view)
+    {
+        // the two other tabs also report that they are no longer chosen
+        if (!isChosen || View == view) return;
+        View = view;
+        Settings.View = view;
+        Settings.Save();
+    }
+
     private void SetStage(Stage stage)
     {
         _stage = stage;
@@ -333,6 +354,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
 
         SetStage(Stage.Leaving);
         SofcomTalk.Release();
+        SofcomSquad.Instance.Leave();
         if (Srs.IsConnected) await Srs.ConnectAsync(); // the SRS command is a switch
 
         // let the old connection finish closing before a new one can start
@@ -402,6 +424,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     {
         SetStage(Stage.Online);
         Error = "";
+        Squad.OnConnected();
         Settings.HasConnected = true;
         SaveSettings();
     }
@@ -415,6 +438,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
 
             foreach (var channel in Channels) channel.Refresh();
             Tree.Refresh();
+            if (IsOnline) Squad.Refresh();
 
             if (Settings.ArmedChannels != SofcomTalk.ArmedMask)
             {
@@ -533,6 +557,8 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         NotifyPropertyChanged(nameof(ProfileName));
         NotifyPropertyChanged(nameof(IsLocked));
         NotifyPropertyChanged(nameof(IsUnlocked));
+        // the chart may have changed what my group can use
+        if (SofcomSquad.Instance.Reload(SofcomProfiles.Instance.Current)) SofcomProfiles.Instance.ReloadRadios();
         foreach (var channel in Channels) channel.ReloadProfile();
         Tree.OnProfileChanged();
     }
