@@ -65,30 +65,27 @@ public static class SofcomCapture
     private static async Task Escouade(SofcomWindow w, SofcomViewModel vm, Network.DCS.Models.DCSState.DCSPlayerRadioInfo live)
     {
         var me = Singletons.ClientStateSingleton.Instance.ShortGUID; var sq = vm.Squad;
-        var osprey = await Faux.New("Osprey", "EAM;S1;0;;"); var swift = await Faux.New("Swift", "EAM"); var merlin = await Faux.New("Merlin", "EAM;S1;0;;");
+        var osprey = await Faux.New("Osprey", "EAM;S1;0;;;1"); var swift = await Faux.New("Swift", "EAM"); var merlin = await Faux.New("Merlin", "EAM;S1;0;;;1");
         string Liste() => string.Join(" ", sq.Rows.Select(r => r is SofcomSquadRow x ? "[" + x.Channel.ShortName + " " + x.CountText + "]" : ((SofcomSquadPerson)r).Name + "/" + ((SofcomSquadPerson)r).Note + ((SofcomSquadPerson)r).LeadsText)) + " || " + string.Join(",", sq.Unplaced.Select(u => u.Name));
-        string Canaux() => string.Join(",", vm.Channels.Where(c => c.IsUsed).Select(c => c.ShortName)) + " | envoyes " + string.Join(",", live.radios.Skip(1).Where(r => r.modulation != Common.Models.Player.Modulation.DISABLED).Select(r => r.name)) + " | arme " + SofcomTalk.ArmedMask;
+        string Canaux() => "ecoute " + string.Join(",", vm.Channels.Where(c => !c.IsMuted).Select(c => c.ShortName)) + " | son " + string.Join(",", live.radios.Skip(1).Where(r => r.volume > 0).Select(r => r.name)) + " | arme " + SofcomTalk.ArmedMask + " | allumes " + live.radios.Skip(1).Count(r => r.modulation != Common.Models.Player.Modulation.DISABLED);
         async Task L(string t) { await Task.Delay(1500); osprey.Seen.TryGetValue(me, out var m); _log.WriteLine($"* {t}\n    {Liste()}\n    {Canaux()}\n    recu par Osprey: {m?.RadioInfo.unit} ({m?.RadioInfo.radios.Count(r => r.modulation != Common.Models.Player.Modulation.DISABLED)} canaux) avis '{vm.Notice}'"); }
         SofcomMember Qui(string n) => sq.Rows.OfType<SofcomSquadPerson>().Concat(sq.Unplaced).First(p => p.Member.Name == n || (n == "" && p.IsMe)).Member;
-        void Chef(string n, string g) => sq.Rows.OfType<SofcomSquadPerson>().First(p => p.Member.Name == n || (n == "" && p.IsMe)).Choices.First(c => c.Text.EndsWith(g)).Command.Execute(null);
-        string Choix(string n) => n + " peut: " + string.Join(", ", sq.Rows.OfType<SofcomSquadPerson>().First(p => p.Member.Name == n || (n == "" && p.IsMe)).Choices.Select(c => c.Text));
-        vm.ShowSquad = true; await L("trois autres, sans place");
-        merlin.Say("EAM;S1;1;RED 1;;" + me + "=1=BLUE 2="); await L("Merlin n'est pas chef : ordre ignore");
+        SofcomSquadPerson Per(string n) => sq.Rows.OfType<SofcomSquadPerson>().First(p => p.Member.Name == n || (n == "" && p.IsMe));
+        void Chef(string n) => Per(n).LeaderCommand.Execute(null);
+        vm.ShowStrips = true; vm.Channels[4].ToggleMuteCommand.Execute(null); SofcomTalk.SetArmedMask(6); await L("mode libre, SUPPORT coupe");
+        vm.ShowSquad = true; await L("mode escouade, sans place"); await Shot(w, "5-escouade0");
+        merlin.Say("EAM;S1;1;RED 1;;1;" + me + "=1=BLUE 2="); await L("Merlin n'est pas chef : ordre ignore");
         sq.Place(Qui("Osprey"), "RED"); await L("je ne suis pas chef : refuse");
-        merlin.Say("EAM;S1;2;RED 1;RED;" + me + "=1=BLUE 2="); await L("Merlin chef de RED me met dans BLUE 2 : ignore");
-        merlin.Say("EAM;S1;2;RED 1;RED;" + me + "=1=RED 2="); await L("Merlin chef de RED me met dans RED 2 : obei");
-        osprey.Say("EAM;S1;1;SUNRAY;;" + me + "=2=RED 1=SQUAD;" + swift.Guid + "=1=BLUE 1="); await L("SUNRAY : RED 1 et chef de SQUAD"); _log.WriteLine(Choix("") + " / " + Choix("Merlin"));
-        vm.ShowStrips = true; await Shot(w, "6-console"); vm.ShowSquad = true;
-        sq.Place(Qui("Merlin"), "RED 2"); await L("je mets Merlin dans RED 2, il reste chef de RED");
-        merlin.Say("EAM;S1;3;RED 2;RED"); await L("Merlin a obei");
-        Chef("", "RED"); await L("je deviens chef de RED, Merlin ne l'est plus"); merlin.Say("EAM;S1;4;RED 2;"); await L("Merlin d'accord");
-        sq.Place(Qui("Merlin"), "BLUE 1"); await L("chef de RED : pas le droit de sortir de RED"); sq.Place(Qui("Merlin"), "RED 1"); await L("mais dans RED oui"); merlin.Say("EAM;S1;5;RED 1;");
-        Chef("", "SQUAD"); await L("je reprends SQUAD"); Chef("Merlin", "RED"); await L("Merlin chef de RED"); merlin.Say("EAM;S1;6;RED 1;RED"); sq.Place(Qui("Swift"), "BLUE 2"); await L("Swift BLUE 2");
-        var ov = new SofcomOverlay(vm, () => { }); ov.Show(); await Shot(ov, "6-reduit"); ov.Close(); await Shot(w, "7-escouade");
-        var men = new System.Collections.Generic.List<Popup>(); void Pop(DependencyObject o) { for (var i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) { var c = VisualTreeHelper.GetChild(o, i); if (c is Popup { DataContext: SofcomSquadPerson { HasChoices: true } } m) men.Add(m); Pop(c); } } Pop(w);
-        men[1].IsOpen = true; await Task.Delay(400); await Shot((FrameworkElement)men[1].Child, "7-menu"); men[1].IsOpen = false;
-        vm.Settings.Save(); await Task.Delay(1500); _log.WriteLine("* garde " + vm.Settings.Place + " / " + vm.Settings.Leads);
-        sq.LeaveCommand.Execute(null); await L("sans place"); osprey.Close(); swift.Close(); merlin.Close(); await Task.Delay(800); vm.ShowTree = true;
+        osprey.Say("EAM;S1;1;SUNRAY;;1;" + me + "=1=RED 1=;" + swift.Guid + "=1=BLUE 1="); await L("SUNRAY me met dans RED 1");
+        vm.Channels[0].ToggleMuteCommand.Execute(null); await L("je veux entendre les chefs"); await Shot(w, "6-joueur");
+        vm.ShowTree = true; await L("retour en libre"); vm.ShowSquad = true; await L("retour en escouade");
+        Chef(""); await L("je deviens chef de RED"); await Shot(w, "7-chef");
+        merlin.Say("EAM;S1;1;RED 1;;0"); await L("Merlin en libre"); sq.Place(Qui("Merlin"), "RED 2"); merlin.Say("EAM;S1;2;RED 2;;1"); await L("je place Merlin dans RED 2");
+        Chef("Merlin"); await L("je passe RED a Merlin, il n'a pas repondu"); merlin.Say("EAM;S1;3;RED 2;RED;1"); await L("Merlin a obei : je ne suis plus chef");
+        merlin.Say("EAM;S1;3;RED 2;RED;1;" + me + "=9=SUPPORT="); await L("Merlin me met dans SUPPORT"); Chef(""); await L("chef de SUPPORT"); var ov = new SofcomOverlay(vm, () => { }); ov.Show(); await Shot(ov, "8-reduit"); ov.Close();
+        sq.Place(Qui(""), "SQUAD"); await L("SQUAD"); sq.Place(Qui("Swift"), "BLUE 2"); await L("Swift BLUE 2"); osprey.Say("EAM;S1;1;SUNRAY;;1"); await L("SUNRAY oublie Swift : je le garde"); Set(vm.Channels[1], "IsReceiving", true); await Shot(w, "8-squad");
+        await Task.Delay(1500); _log.WriteLine("* garde " + vm.Settings.Place + " / " + vm.Settings.Leads + " / libre " + vm.Settings.ArmedChannels + " / escouade " + vm.Settings.SquadArmed);
+        sq.LeaveCommand.Execute(null); await L("sans place"); osprey.Close(); swift.Close(); merlin.Close(); await Task.Delay(800); vm.ShowTree = true; vm.Channels[4].ToggleMuteCommand.Execute(null); await L("libre, comme au debut");
         static SofcomProfiles P() => SofcomProfiles.Instance;
     }
 
