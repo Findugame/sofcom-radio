@@ -69,7 +69,7 @@ public class SofcomSettings
     public int ArmedChannels { get; set; } = 1 << 1;
     public bool KeysChooseChannel { get; set; }
 
-    /// <summary>0 console, 1 chart, 2 squad. Null in the files of older versions.</summary>
+    /// <summary>In the free mode: 0 console, 1 chart. Null in the files of older versions.</summary>
     public int? View { get; set; }
 
     // the group, to come back to it after a crash in the middle of an operation
@@ -77,7 +77,8 @@ public class SofcomSettings
     public bool[] SquadMuted { get; set; }
     public int SquadArmed { get; set; } = 1 << 1;
 
-    [JsonIgnore] public bool IsSquadMode => View == 2;
+    /// <summary>Every connection starts in the free mode.</summary>
+    [JsonIgnore] public bool IsSquadMode { get; set; }
     [JsonIgnore] public bool[] MutedNow => IsSquadMode ? SquadMuted : Muted;
 
     [JsonIgnore]
