@@ -625,6 +625,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         NotifyPropertyChanged(nameof(IsLocked));
         NotifyPropertyChanged(nameof(IsUnlocked));
         foreach (var channel in Channels) channel.ReloadProfile();
+        SofcomTable.Instance.OnProfileChanged();
     }
 
     private void ToggleLock()
