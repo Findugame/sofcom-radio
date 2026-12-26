@@ -73,6 +73,12 @@ public static class SofcomCapture
         SofcomSquadPerson Per(string n) => sq.Rows.OfType<SofcomSquadPerson>().First(p => p.Member.Name == n || (n == "" && p.IsMe));
         void Chef(string n) => Per(n).LeaderCommand.Execute(null);
         vm.ShowStrips = true; vm.Channels[4].ToggleMuteCommand.Execute(null); SofcomTalk.SetArmedMask(6); await L("mode libre, SUPPORT coupe");
+        async Task I(string t) { await Task.Delay(900); _log.WriteLine($"  invite, {t}: '{sq.InviteText}' escouade {vm.IsSquadMode}"); }
+        await I("personne chef"); merlin.Say("EAM;S1;0;RED 1;;1"); await I("Merlin simple joueur");
+        osprey.Say("EAM;S1;0;SUNRAY;;1"); await I("Osprey SUNRAY"); await Shot(w, "9-invite"); var o2 = new SofcomOverlay(vm, () => { }); o2.Show(); await Shot(o2, "9-invite-reduit"); o2.Close();
+        merlin.Say("EAM;S1;0;RED 1;RED;1"); await I("Merlin chef aussi, le nom reste");
+        sq.DeclineCommand.Execute(null); await I("non merci"); osprey.Say("EAM;S1;0;;;1"); merlin.Say("EAM;S1;0;;;1"); await I("plus de chef"); osprey.Say("EAM;S1;0;SUNRAY;;1"); await I("nouvelle operation");
+        vm.SquadModeCommand.Execute(null); await I("rejoint"); vm.FreeModeCommand.Execute(null); await I("je repars en libre"); osprey.Say("EAM;S1;0;;;1"); await I("fini");
         vm.SquadModeCommand.Execute(null); await L("mode escouade, sans place"); await Shot(w, "5-escouade0");
         merlin.Say("EAM;S1;1;RED 1;;1;" + me + "=1=BLUE 2="); await L("Merlin n'est pas chef : ordre ignore");
         sq.Place(Qui("Osprey"), "RED"); await L("je ne suis pas chef : refuse");
