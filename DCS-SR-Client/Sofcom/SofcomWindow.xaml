@@ -658,7 +658,7 @@
                 </ItemsControl>
 
                 <Border Grid.Row="1"
-                        Margin="0,0,0,18"
+                        Margin="0,0,0,72"
                         Padding="18,12"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Bottom"

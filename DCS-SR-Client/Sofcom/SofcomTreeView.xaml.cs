@@ -83,7 +83,7 @@ public partial class SofcomTreeView : UserControl
     /// <summary>The last level is a column under its leader, everything above is side by side.</summary>
     private static bool IsStack(List<int> children, int depth)
     {
-        return children.Count > 0 && (depth >= 2 || children.Count > 4) &&
+        return children.Count > 0 && (depth >= 1 || children.Count > 4) &&
                children.All(c => SofcomTree.Children(Profile, c).Count == 0);
     }
 

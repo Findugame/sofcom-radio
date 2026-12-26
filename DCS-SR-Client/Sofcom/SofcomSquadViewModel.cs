@@ -256,6 +256,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
         var talksOn = hasMoved ? (channel == 0 ? 0 : 1 << channel) : _parent.Live.ArmedMask;
         _parent.Live.Set(isOn, talksOn);
         if (hasMoved) FoldOthers();
+        if (hasMoved && channel != 0) _parent.Tree.Selected = _parent.Live.Channels[channel - 1];
 
         _parent.Settings.SquadOn = isOn;
         _parent.Settings.SquadTalksOn = talksOn;
