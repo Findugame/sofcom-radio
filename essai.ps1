@@ -35,5 +35,5 @@ $o += "apres desinstallation, dossier present: " + (Test-Path $app) + " " + ((Ge
 $o += "raccourci present: " + (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\SOFCOM Radio.lnk") + ", reglages gardes: " + (Test-Path "$env:APPDATA\SOFCOM Radio\profils.json")
 $o += "raccourci SRS revenu: " + (Test-Path $lnk)
 $o += "SRS intact: " + ($avant -eq ((Get-ChildItem $srs | Get-FileHash).Hash -join ""))
-Get-ChildItem "$dir\*.png" | ForEach-Object { $o += "IMG " + $_.Name + " " + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) + " FIN" }
+Get-ChildItem "$dir\*.png" | Where-Object Name -notlike "3-*" | ForEach-Object { $o += "IMG " + $_.Name + " " + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) + " FIN" }
 "``````", ($o -join "`n"), "``````" | Add-Content $env:GITHUB_STEP_SUMMARY
