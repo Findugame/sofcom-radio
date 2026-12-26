@@ -56,6 +56,8 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
     private readonly HashSet<string> _folded = new();
     private readonly SofcomViewModel _parent;
     private string _drawn;
+    private bool _hasDeclined;
+    private string _inviter;
     private string _successor; // who takes my team, until his radio says so
     private List<SofcomMember> _members = new();
     private int _tick;
@@ -64,6 +66,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
     {
         _parent = parent;
         LeaveCommand = new DelegateCommand(() => PlaceMe(""));
+        DeclineCommand = new DelegateCommand(Decline);
         SofcomSquad.Instance.MyPostChanged += OnMyPostChanged;
     }
 
@@ -87,6 +90,12 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
     public bool IsTargetOutside { get; set; }
     public ICommand LeaveCommand { get; }
 
+    /// <summary>A leader is in the squad mode and I am not. Empty when there is nothing to say.</summary>
+    public string InviteText { get; private set; } = "";
+
+    public bool HasInvite => InviteText.Length > 0;
+    public ICommand DeclineCommand { get; }
+
     private static SofcomProfile Profile => SofcomProfiles.Instance.Current;
     private static SofcomSquad Squad => SofcomSquad.Instance;
 
@@ -100,6 +109,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
         // the group of another evening must not leave channels silent
         if (Squad.MyPost.Place.Length == 0) Array.Clear(settings.SquadMuted);
         _parent.ReloadMode();
+        _hasDeclined = false;
         _tick = 0;
         Refresh();
     }
@@ -119,6 +129,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
             var me = _parent.Srs.ClientState.ShortGUID;
             _members = Squad.Follow(Profile, me, _parent.Callsign, GetOthers(me));
             FollowSuccessor();
+            FollowInvite();
             Draw();
         }
 
@@ -159,6 +170,35 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
             }
 
         Assign(member, member.Post with { Leads = team });
+    }
+
+    private void FollowInvite()
+    {
+        var leaders = _members.Where(m => !m.IsMe && m.IsActive && SofcomTree.IsBoss(Profile, m.Post)).ToList();
+
+        // the next operation asks again
+        if (leaders.Count == 0) _hasDeclined = false;
+
+        // whoever is in the squad mode has answered, and going back to the free mode is a choice too
+        if (_parent.IsSquadMode) _hasDeclined = true;
+
+        if (leaders.Count == 0 || _hasDeclined)
+        {
+            InviteText = "";
+            _inviter = null;
+            return;
+        }
+
+        // the same name as long as he is there, so the text does not jump
+        var leader = leaders.FirstOrDefault(m => m.Guid == _inviter) ?? leaders[0];
+        _inviter = leader.Guid;
+        InviteText = $"{leader.Name} a lancé le mode Escouade";
+    }
+
+    private void Decline()
+    {
+        _hasDeclined = true;
+        InviteText = "";
     }
 
     private void FollowSuccessor()

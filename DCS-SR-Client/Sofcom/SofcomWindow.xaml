@@ -488,6 +488,32 @@
                                        Foreground="{StaticResource SfDim}"
                                        Text="{Binding TalkCountText}" />
                         </DockPanel>
+                        <!--  A leader started the squad mode  -->
+                        <Border Margin="-18,2,-18,0"
+                                Padding="18,8"
+                                Background="{StaticResource SfText}"
+                                Visibility="{Binding Squad.HasInvite, Mode=OneWay, Converter={StaticResource SfVisible}}">
+                            <DockPanel>
+                                <Button MinHeight="34"
+                                        Margin="8,0,0,0"
+                                        Command="{Binding Squad.DeclineCommand}"
+                                        Content="Non merci"
+                                        DockPanel.Dock="Right"
+                                        Style="{StaticResource SfButton}" />
+                                <Button MinHeight="34"
+                                        Background="{StaticResource SfSand}"
+                                        Command="{Binding SquadModeCommand}"
+                                        Content="Rejoindre"
+                                        DockPanel.Dock="Right"
+                                        Foreground="{StaticResource SfInk}"
+                                        Style="{StaticResource SfButton}" />
+                                <TextBlock VerticalAlignment="Center"
+                                           FontFamily="{StaticResource SfFontBold}"
+                                           Foreground="{StaticResource SfInk}"
+                                           Text="{Binding Squad.InviteText, Mode=OneWay}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 
