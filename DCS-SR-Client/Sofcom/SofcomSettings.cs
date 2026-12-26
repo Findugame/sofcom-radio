@@ -73,6 +73,24 @@ public class SofcomSettings
     public int? View { get; set; }
 
     // the group, to come back to it after a crash in the middle of an operation
+    // the squad mode has its own listening and talking choices, the free mode finds its own back untouched
+    public bool[] SquadMuted { get; set; }
+    public int SquadArmed { get; set; } = 1 << 1;
+
+    [JsonIgnore] public bool IsSquadMode => View == 2;
+    [JsonIgnore] public bool[] MutedNow => IsSquadMode ? SquadMuted : Muted;
+
+    [JsonIgnore]
+    public int ArmedNow
+    {
+        get => IsSquadMode ? SquadArmed : ArmedChannels;
+        set
+        {
+            if (IsSquadMode) SquadArmed = value;
+            else ArmedChannels = value;
+        }
+    }
+
     public string Place { get; set; } = "";
     public string Leads { get; set; } = "";
     public DateTime PlaceTime { get; set; }
@@ -108,6 +126,8 @@ public class SofcomSettings
         if (settings.Volumes?.Length != SofcomTalk.ChannelCount)
             settings.Volumes = Enumerable.Repeat(100.0, SofcomTalk.ChannelCount).ToArray();
         if (settings.Muted?.Length != SofcomTalk.ChannelCount) settings.Muted = new bool[SofcomTalk.ChannelCount];
+        if (settings.SquadMuted?.Length != SofcomTalk.ChannelCount)
+            settings.SquadMuted = new bool[SofcomTalk.ChannelCount];
 
         settings.SelectedServer = Math.Clamp(settings.SelectedServer, 0, settings.Servers.Count - 1);
         return settings;

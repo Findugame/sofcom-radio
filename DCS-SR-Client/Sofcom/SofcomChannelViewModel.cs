@@ -19,7 +19,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         Number = number;
         _parent = parent;
         _volume = Math.Clamp(parent.Settings.Volumes[number - 1], 0, 100);
-        IsMuted = parent.Settings.Muted[number - 1];
+        IsMuted = parent.Settings.MutedNow[number - 1];
 
         ToggleTalkCommand = new DelegateCommand(ToggleTalk);
         ToggleMuteCommand = new DelegateCommand(ToggleMute);
@@ -34,9 +34,6 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     public ICommand KeyCommand { get; }
 
     public bool IsUsed { get; private set; }
-
-    /// <summary>false when the player's group does not use this channel</summary>
-    public bool IsOpen { get; private set; } = true;
     public bool IsSelected { get; private set; }
     public bool IsArmed { get; private set; }
     public bool IsMuted { get; private set; }
@@ -167,8 +164,15 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     private void RememberLevel()
     {
         _parent.Settings.Volumes[Number - 1] = _volume;
-        _parent.Settings.Muted[Number - 1] = IsMuted;
+        _parent.Settings.MutedNow[Number - 1] = IsMuted;
         _parent.SaveSoon();
+    }
+
+    /// <summary>After going from the free mode to the squad mode, or to another group.</summary>
+    public void ReloadMuted()
+    {
+        IsMuted = _parent.Settings.MutedNow[Number - 1];
+        Refresh();
     }
 
     private void PushVolume()
@@ -183,8 +187,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     {
         var state = ClientStateSingleton.Instance;
 
-        IsOpen = SofcomSquad.Instance.IsOpen(Number);
-        IsUsed = Channel.Frequency != 0 && IsOpen;
+        IsUsed = Channel.Frequency != 0;
         if (!IsUsed && SofcomTalk.IsArmed(Number)) SofcomTalk.SetArmed(Number, false);
 
         PushVolume();
@@ -198,7 +201,7 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         if (IsReceiving)
             Status = string.IsNullOrWhiteSpace(receiving.SentBy) ? "Quelqu'un parle" : receiving.SentBy;
         else if (!IsUsed)
-            Status = IsOpen ? "Vide" : "";
+            Status = "Vide";
         else if (IsMuted)
             Status = "SILENT";
         else

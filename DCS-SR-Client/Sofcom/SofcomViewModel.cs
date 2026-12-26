@@ -44,7 +44,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         Srs = srs;
         Settings = SofcomSettings.Load();
         SelectedServer = Settings.Servers[Settings.SelectedServer];
-        SofcomTalk.SetArmedMask(Settings.ArmedChannels);
+        SofcomTalk.SetArmedMask(Settings.ArmedNow);
         SofcomTalk.KeysChoose = Settings.KeysChooseChannel;
         ShowFullForm = !CanQuickConnect;
 
@@ -55,6 +55,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         Tree = new SofcomTreeViewModel(this);
         Squad = new SofcomSquadViewModel(this);
         View = Settings.View ?? (Settings.ShowTree ? 1 : 0);
+        SofcomSquad.Instance.SetActive(Settings.IsSquadMode);
         ShowSettingsCommand = new DelegateCommand(() =>
         {
             Options.ReloadKeys();
@@ -277,9 +278,20 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     {
         // the two other tabs also report that they are no longer chosen
         if (!isChosen || View == view) return;
+        // the console and the chart are the free mode, the squad tab is the other one
+        Settings.ArmedNow = SofcomTalk.ArmedMask;
         View = view;
         Settings.View = view;
         Settings.Save();
+        ReloadMode();
+    }
+
+    /// <summary>Puts back what this mode listens to and talks on.</summary>
+    public void ReloadMode()
+    {
+        SofcomSquad.Instance.SetActive(Settings.IsSquadMode);
+        SofcomTalk.SetArmedMask(Settings.ArmedNow);
+        foreach (var channel in Channels) channel.ReloadMuted();
     }
 
     private void SetStage(Stage stage)
@@ -440,9 +452,9 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
             Tree.Refresh();
             if (IsOnline) Squad.Refresh();
 
-            if (Settings.ArmedChannels != SofcomTalk.ArmedMask)
+            if (Settings.ArmedNow != SofcomTalk.ArmedMask)
             {
-                Settings.ArmedChannels = SofcomTalk.ArmedMask;
+                Settings.ArmedNow = SofcomTalk.ArmedMask;
                 SaveSoon();
             }
 
@@ -557,8 +569,6 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         NotifyPropertyChanged(nameof(ProfileName));
         NotifyPropertyChanged(nameof(IsLocked));
         NotifyPropertyChanged(nameof(IsUnlocked));
-        // the chart may have changed what my group can use
-        if (SofcomSquad.Instance.Reload(SofcomProfiles.Instance.Current)) SofcomProfiles.Instance.ReloadRadios();
         foreach (var channel in Channels) channel.ReloadProfile();
         Tree.OnProfileChanged();
     }

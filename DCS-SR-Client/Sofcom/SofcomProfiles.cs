@@ -185,7 +185,7 @@ public class SofcomProfiles
     {
         if (Current.Locked) return;
         Current.Channels[channel - 1].Frequency = frequency;
-        _radios[channel] = CreateRadio(channel);
+        _radios[channel] = CreateRadio(Current.Channels[channel - 1]);
         PushToSrs(channel);
         Save();
     }
@@ -388,22 +388,7 @@ public class SofcomProfiles
     {
         // radio 0 is the aircraft intercom, not used here
         _radios[0] = CreateRadio(new SofcomChannel());
-        SofcomSquad.Instance.Reload(Current);
-        for (var i = 1; i <= SofcomTalk.ChannelCount; i++) _radios[i] = CreateRadio(i);
-    }
-
-    /// <summary>After other channels were opened or closed by SofcomSquad.</summary>
-    public void ReloadRadios()
-    {
-        BuildRadios();
-        for (var i = 1; i <= SofcomTalk.ChannelCount; i++) PushToSrs(i);
-    }
-
-    private DCSRadio CreateRadio(int channel)
-    {
-        var wanted = Current.Channels[channel - 1];
-        // a closed channel is switched off, so it is neither heard nor shown as listened to
-        return CreateRadio(SofcomSquad.Instance.IsOpen(channel) ? wanted : new SofcomChannel { Name = wanted.Name });
+        for (var i = 1; i <= SofcomTalk.ChannelCount; i++) _radios[i] = CreateRadio(Current.Channels[i - 1]);
     }
 
     private static DCSRadio CreateRadio(SofcomChannel channel)

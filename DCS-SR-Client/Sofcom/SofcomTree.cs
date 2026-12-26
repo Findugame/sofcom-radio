@@ -69,73 +69,48 @@ public static class SofcomTree
     }
 
     /// <summary>
-    ///     Channels a group talks and listens on, as bits. The command only reaches the squad leaders, the squad
-    ///     leaders reach the command and their squad, the others reach everyone above them up to the squad.
+    ///     What somebody listens to at first in the squad mode, as bits. Everyone hears his group and the ones above
+    ///     it. The leaders also share the channel of the command, and the one for the outside. All of it can be changed.
     /// </summary>
-    /// <returns>0 for all of them</returns>
-    public static int ChannelsFor(SofcomProfile profile, int channel)
+    public static int ListensTo(SofcomProfile profile, SofcomPost post)
     {
-        if (channel == 0) return 0;
+        var place = Find(profile, post.Place);
+        var mask = 0;
+        for (var n = place; n > 0; n = ParentOf(profile, n))
+            if (n == place || !IsCommand(profile, n)) mask |= 1 << n;
 
-        var mask = 1 << channel;
-        if (IsCommand(profile, channel)) return mask;
-
-        for (var n = ParentOf(profile, channel); n > 0; n = ParentOf(profile, n))
-            if (!IsCommand(profile, n)) mask |= 1 << n;
-
-        if (!IsLeader(profile, profile.Channels[channel - 1].Name)) return mask;
-
-        // a squad leader also talks to the command and to the outside
-        if (ParentOf(profile, channel) > 0) mask |= 1 << ParentOf(profile, channel);
-        return Children(profile, Aside).Aggregate(mask, (bits, n) => bits | (1 << n));
+        if (!IsBoss(profile, post)) return mask;
+        return Children(profile, Top).Where(n => IsCommand(profile, n)).Concat(Children(profile, Aside))
+            .Aggregate(mask, (bits, n) => bits | (1 << n));
     }
 
-    /// <summary>The channels of a player: those of his group, and those of what he leads.</summary>
-    public static int ChannelsFor(SofcomProfile profile, SofcomPost post)
+    /// <summary>The team somebody can lead: "RED" from "RED 1". Empty in the command and in the squad channel.</summary>
+    public static string TeamOf(SofcomProfile profile, string place)
     {
-        var mask = ChannelsFor(profile, Find(profile, post.Place));
-        return mask == 0 ? 0 : mask | ChannelsFor(profile, Find(profile, post.Leads));
+        var channel = Find(profile, place);
+        if (channel == 0 || IsLeader(profile, place)) return "";
+
+        while (ParentOf(profile, channel) > 0 &&
+               !IsLeader(profile, profile.Channels[ParentOf(profile, channel) - 1].Name))
+            channel = ParentOf(profile, channel);
+        return profile.Channels[channel - 1].Name;
     }
 
-    /// <summary>What somebody in a group can lead: his group and the ones above it.</summary>
-    public static List<string> CanLead(SofcomProfile profile, string place)
-    {
-        var names = new List<string>();
-        for (var n = Find(profile, place); n > 0; n = ParentOf(profile, n)) names.Add(profile.Channels[n - 1].Name);
-
-        // everyone in the command or in the squad channel already leads it
-        if (IsLeader(profile, place)) names.RemoveAt(0);
-        return names;
-    }
-
-    /// <summary>Without the groups that do not exist, and what cannot be led from there.</summary>
+    /// <summary>Without the groups that do not exist, and without a team that is not the one of the group.</summary>
     public static SofcomPost Clean(SofcomProfile profile, SofcomPost post)
     {
         var channel = Find(profile, post.Place);
         if (channel == 0) return SofcomPost.None;
-        var leads = CanLead(profile, post.Place)
-            .FirstOrDefault(n => n.Equals(post.Leads, StringComparison.OrdinalIgnoreCase));
-        return new SofcomPost(profile.Channels[channel - 1].Name, leads ?? "");
+        var team = TeamOf(profile, post.Place);
+        return new SofcomPost(profile.Channels[channel - 1].Name,
+            team.Equals(post.Leads, StringComparison.OrdinalIgnoreCase) ? team : "");
     }
 
-    /// <summary>Can move somebody else.</summary>
+    /// <summary>A leader: the command, the squad channel, or the leader of a team. He can move the others.</summary>
     public static bool IsBoss(SofcomProfile profile, SofcomPost post)
     {
         post = Clean(profile, post);
         return post.Leads.Length > 0 || IsLeader(profile, post.Place);
-    }
-
-    /// <summary>The squad leaders and the command move everyone, a team leader only moves his team.</summary>
-    public static bool CanAssign(SofcomProfile profile, SofcomPost boss, SofcomPost from, SofcomPost to)
-    {
-        boss = Clean(profile, boss);
-        if (IsLeader(profile, boss.Place) || IsLeader(profile, boss.Leads)) return true;
-
-        var team = Find(profile, boss.Leads);
-        if (team == 0) return false;
-
-        return new[] { from.Place, to.Place, from.Leads, to.Leads }.Select(name => Find(profile, name))
-            .All(n => n == 0 || IsUnder(profile, n, team));
     }
 
     private static bool IsCommand(SofcomProfile profile, int channel)
