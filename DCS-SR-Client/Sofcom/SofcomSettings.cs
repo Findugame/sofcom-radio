@@ -61,7 +61,6 @@ public class SofcomSettings
     public int SelectedServer { get; set; }
     public bool AutoConnect { get; set; }
     public bool HasConnected { get; set; }
-    public bool ShowTree { get; set; }
 
     // the player's own levels, for channels 1 to 10
     public double[] Volumes { get; set; }
@@ -69,29 +68,14 @@ public class SofcomSettings
     public int ArmedChannels { get; set; } = 1 << 1;
     public bool KeysChooseChannel { get; set; }
 
-    /// <summary>In the free mode: 0 console, 1 chart. Null in the files of older versions.</summary>
-    public int? View { get; set; }
+    // the squad mode, for the channels 1 to 20 of the table
+    public double[] SquadVolumes { get; set; }
+    public double[] SquadPans { get; set; }
+    public int SquadOn { get; set; }
+    public int SquadTalksOn { get; set; }
+    public bool ShowSquadChart { get; set; }
 
     // the group, to come back to it after a crash in the middle of an operation
-    // the squad mode has its own listening and talking choices, the free mode finds its own back untouched
-    public bool[] SquadMuted { get; set; }
-    public int SquadArmed { get; set; } = 1 << 1;
-
-    /// <summary>Every connection starts in the free mode.</summary>
-    [JsonIgnore] public bool IsSquadMode { get; set; }
-    [JsonIgnore] public bool[] MutedNow => IsSquadMode ? SquadMuted : Muted;
-
-    [JsonIgnore]
-    public int ArmedNow
-    {
-        get => IsSquadMode ? SquadArmed : ArmedChannels;
-        set
-        {
-            if (IsSquadMode) SquadArmed = value;
-            else ArmedChannels = value;
-        }
-    }
-
     public string Place { get; set; } = "";
     public string Leads { get; set; } = "";
     public DateTime PlaceTime { get; set; }
@@ -127,8 +111,10 @@ public class SofcomSettings
         if (settings.Volumes?.Length != SofcomTalk.ChannelCount)
             settings.Volumes = Enumerable.Repeat(100.0, SofcomTalk.ChannelCount).ToArray();
         if (settings.Muted?.Length != SofcomTalk.ChannelCount) settings.Muted = new bool[SofcomTalk.ChannelCount];
-        if (settings.SquadMuted?.Length != SofcomTalk.ChannelCount)
-            settings.SquadMuted = new bool[SofcomTalk.ChannelCount];
+        if (settings.SquadVolumes?.Length != SofcomTable.MaxChannels)
+            settings.SquadVolumes = Enumerable.Repeat(100.0, SofcomTable.MaxChannels).ToArray();
+        if (settings.SquadPans?.Length != SofcomTable.MaxChannels)
+            settings.SquadPans = new double[SofcomTable.MaxChannels];
 
         settings.SelectedServer = Math.Clamp(settings.SelectedServer, 0, settings.Servers.Count - 1);
         return settings;

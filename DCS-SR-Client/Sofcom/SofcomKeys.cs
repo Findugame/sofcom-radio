@@ -18,6 +18,11 @@ public static class SofcomKeys
         return InputBinding.Switch1 + (channel - 1);
     }
 
+    public static InputBinding ForSquadChannel(int channel)
+    {
+        return InputBinding.Squad1 + (channel - 1);
+    }
+
     public static string Describe(InputBinding binding)
     {
         var profile = GlobalSettingsStore.Instance.ProfileSettingsStore.GetCurrentInputProfile();

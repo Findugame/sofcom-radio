@@ -391,6 +391,9 @@ public class RadioMixingProvider : ISampleProvider
     }
 
 
+    /// <summary>SOFCOM: in the squad mode a radio changes channel, the side it is heard on follows the channel.</summary>
+    public static Func<int, float?> BalanceOverride { get; set; }
+
     public void SeparateAudio(float[] srcFloat, int srcOffset, int srcCount, float[] dstFloat, int dstOffset,
         int radioId)
     {
@@ -433,7 +436,11 @@ public class RadioMixingProvider : ISampleProvider
         };
 
         float balance = 0f;
-        if (settingType.HasValue)
+        if (BalanceOverride?.Invoke(radioId) is { } wanted)
+        {
+            balance = wanted;
+        }
+        else if (settingType.HasValue)
         {
             try
             {

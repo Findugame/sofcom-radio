@@ -20,7 +20,9 @@ public record SofcomMember(string Guid, string Name, SofcomPost Post, bool IsMe,
     bool IsActive);
 
 /// <summary>What another radio says about itself.</summary>
-public record SofcomNote(int Version, SofcomPost Post, bool IsActive,
+/// <param name="TableId">version and signature of the squad table it has, see SofcomTable</param>
+/// <param name="Table">the table itself, when somebody needs it, or null</param>
+public record SofcomNote(int Version, SofcomPost Post, bool IsActive, string TableId, string Table,
     IReadOnlyDictionary<string, SofcomOrder> Orders);
 
 public record SofcomOrder(int Version, SofcomPost Post);
@@ -29,15 +31,17 @@ public record SofcomOrder(int Version, SofcomPost Post);
 ///     Who is in which group. The SRS server repeats the "unit" text of every radio to all the others without
 ///     changing it, so each radio writes its own post there, and a leader adds the players he wants to move.
 ///     A moved radio takes its new post and says so with the same version number, which ends the order.
+///     The squad table travels the same way, from one radio that has the newest to the ones that do not.
 /// </summary>
 public class SofcomSquad
 {
-    private const string Header = "EAM;S1;";
+    private const string Header = "EAM;S2;";
     private const int MaxOrders = 100;
 
     private readonly Dictionary<string, SofcomOrder> _orders = new();
     private volatile string _announcement = "EAM";
     private bool _isActive;
+    private bool _isSharing;
     private int _version;
 
     private SofcomSquad()
@@ -74,7 +78,7 @@ public class SofcomSquad
             return true;
         }
 
-        if (!SofcomTree.IsBoss(profile, MyPost)) return false;
+        if (!SofcomTree.CanAssign(profile, MyPost, member.Post, post)) return false;
 
         if (_orders.TryGetValue(member.Guid, out var order)) knownVersion = Math.Max(order.Version, knownVersion);
         _orders[member.Guid] = new SofcomOrder(knownVersion + 1, post);
@@ -98,6 +102,38 @@ public class SofcomSquad
         Announce();
     }
 
+    /// <summary>
+    ///     Sends my table when somebody has an older one. Only one of the radios that have it does, the others stay short.
+    /// </summary>
+    public void ShareTable(string myGuid, IReadOnlyCollection<(string Guid, SofcomNote Note)> others)
+    {
+        var mine = SofcomTable.Instance.Id;
+        var version = SofcomTable.Instance.Version;
+
+        // with the same version and another signature, both are sent and every radio picks the same one
+        var isNeeded = version > 0 &&
+                       others.Any(o => o.Note.TableId != mine && GetVersion(o.Note.TableId) <= version) &&
+                       others.All(o => o.Note.TableId != mine || string.CompareOrdinal(myGuid, o.Guid) < 0);
+
+        if (isNeeded == _isSharing) return;
+        _isSharing = isNeeded;
+        Announce();
+    }
+
+    private static int GetVersion(string tableId)
+    {
+        return int.TryParse(tableId.Split('-')[0], out var version) ? version : 0;
+    }
+
+    /// <summary>The table changed: a group that got another name keeps its people.</summary>
+    public void OnTableChanged(SofcomProfile before, SofcomProfile after)
+    {
+        MyPost = SofcomTree.Follow(before, after, MyPost);
+        foreach (var (guid, order) in _orders.ToList())
+            _orders[guid] = order with { Post = SofcomTree.Follow(before, after, order.Post) };
+        Announce();
+    }
+
     /// <summary>Obeys the leaders, and tells where everyone is.</summary>
     public List<SofcomMember> Follow(SofcomProfile profile, string myGuid, string myName,
         IReadOnlyCollection<(string Guid, string Name, string Unit)> others)
@@ -107,6 +143,7 @@ public class SofcomSquad
 
         // two leaders at the same moment: every radio must pick the same one
         var forMe = leaders.Where(l => l.Note.Orders.ContainsKey(myGuid))
+            .Where(l => SofcomTree.CanAssign(profile, l.Note.Post, MyPost, l.Note.Orders[myGuid].Post))
             .Select(l => (l.Name, l.Guid, Order: l.Note.Orders[myGuid]))
             .OrderByDescending(o => o.Order.Version).ThenBy(o => o.Guid, StringComparer.Ordinal).FirstOrDefault();
 
@@ -127,6 +164,7 @@ public class SofcomSquad
                 post = order.Post;
             else if (note == null)
                 post = leaders.Where(l => l.Note.Orders.ContainsKey(guid))
+                    .Where(l => SofcomTree.CanAssign(profile, l.Note.Post, l.Note.Orders[guid].Post, l.Note.Orders[guid].Post))
                     .Select(l => (l.Guid, Order: l.Note.Orders[guid]))
                     .OrderByDescending(o => o.Order.Version).ThenBy(o => o.Guid, StringComparer.Ordinal)
                     .Select(o => o.Order.Post).FirstOrDefault() ?? SofcomPost.None;
@@ -152,7 +190,11 @@ public class SofcomSquad
             foreach (var (guid, order) in _orders.ToList())
             {
                 var index = notes.FindIndex(n => n.Guid == guid);
-                if (index >= 0 && (notes[index].Note == null || notes[index].Note.Version < order.Version)) continue;
+                var note = index < 0 ? null : notes[index].Note;
+
+                // he has not answered yet, and I am still allowed to move him
+                if (index >= 0 && (note == null || note.Version < order.Version) &&
+                    SofcomTree.CanAssign(profile, MyPost, note?.Post ?? order.Post, order.Post)) continue;
                 _orders.Remove(guid);
                 changed = true;
             }
@@ -162,6 +204,8 @@ public class SofcomSquad
             foreach (var other in notes.Where(n => n.Note is { IsActive: true } && SofcomTree.IsBoss(profile, n.Note.Post)))
             {
                 if (!other.Note.Orders.TryGetValue(guid, out var theirs)) continue;
+                if (!SofcomTree.CanAssign(profile, other.Note.Post, theirs.Post, theirs.Post) ||
+                    !SofcomTree.CanAssign(profile, MyPost, theirs.Post, theirs.Post)) continue;
                 if (_orders.TryGetValue(guid, out var mine) && mine.Version >= theirs.Version) continue;
                 _orders[guid] = theirs;
                 changed = true;
@@ -181,13 +225,19 @@ public class SofcomSquad
         MyPostChanged?.Invoke(before, by);
     }
 
-    // ---- the text: EAM;S1;version;group;leads;active;player=version=group=leads;player=version=group=leads ----
+    // ---- the text: EAM;S2;version;group;leads;active;table id;T=table;player=version=group=leads;player=version=group=leads ----
 
     private void Announce()
     {
-        _announcement = Header + string.Join(";",
-            new[] { _version.ToString(), Escape(MyPost.Place), Escape(MyPost.Leads), _isActive ? "1" : "0" }.Concat(_orders.Take(MaxOrders)
-                .Select(o => $"{o.Key}={o.Value.Version}={Escape(o.Value.Post.Place)}={Escape(o.Value.Post.Leads)}")));
+        var parts = new List<string>
+        {
+            _version.ToString(), Escape(MyPost.Place), Escape(MyPost.Leads), _isActive ? "1" : "0",
+            SofcomTable.Instance.Id
+        };
+        if (_isSharing) parts.Add("T=" + SofcomTable.Instance.Payload);
+        parts.AddRange(_orders.Take(MaxOrders)
+            .Select(o => $"{o.Key}={o.Value.Version}={Escape(o.Value.Post.Place)}={Escape(o.Value.Post.Leads)}"));
+        _announcement = Header + string.Join(";", parts);
     }
 
     /// <returns>null for a radio that is not this one</returns>
@@ -196,17 +246,24 @@ public class SofcomSquad
         if (unit == null || !unit.StartsWith(Header, StringComparison.Ordinal) || unit.Length > 20000) return null;
 
         var parts = unit[Header.Length..].Split(';');
-        if (parts.Length < 4 || !int.TryParse(parts[0], out var version) || version < 0) return null;
+        if (parts.Length < 5 || !int.TryParse(parts[0], out var version) || version < 0) return null;
 
         var orders = new Dictionary<string, SofcomOrder>();
-        foreach (var part in parts.Skip(4).Take(MaxOrders))
+        string table = null;
+        foreach (var part in parts.Skip(5).Take(MaxOrders + 1))
         {
+            if (part.StartsWith("T=", StringComparison.Ordinal))
+            {
+                table = part[2..];
+                continue;
+            }
+
             var order = part.Split('=');
             if (order.Length == 4 && int.TryParse(order[1], out var number) && number > 0)
                 orders[order[0]] = new SofcomOrder(number, new SofcomPost(order[2], order[3]));
         }
 
-        return new SofcomNote(version, new SofcomPost(parts[1], parts[2]), parts[3] == "1", orders);
+        return new SofcomNote(version, new SofcomPost(parts[1], parts[2]), parts[3] == "1", parts[4], table, orders);
     }
 
     private static string Escape(string text)

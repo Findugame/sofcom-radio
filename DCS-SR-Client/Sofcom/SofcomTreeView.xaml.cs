@@ -44,7 +44,7 @@ public partial class SofcomTreeView : UserControl
         };
     }
 
-    private static SofcomProfile Profile => SofcomProfiles.Instance.Current;
+    private static SofcomProfile Profile => SofcomTable.Instance.Shown;
     private bool IsEditing => _viewModel.Tree.IsEditing;
 
     // ---- drawing ----
@@ -150,7 +150,7 @@ public partial class SofcomTreeView : UserControl
 
         if (!HasGroup(channel)) return;
 
-        var group = new SofcomGroup(_viewModel.Channels[channel - 1].ShortName, children.Prepend(channel));
+        var group = new SofcomGroup(_viewModel.Live.Channels[channel - 1].ShortName, children.Prepend(channel), _viewModel.Live);
         _viewModel.Tree.Groups.Add(group);
         Put(new ContentControl { Content = group, ContentTemplate = (DataTemplate)Resources["GroupButton"], Focusable = false },
             center - BoxWidth / 2, childTop);
@@ -160,7 +160,7 @@ public partial class SofcomTreeView : UserControl
     {
         var box = new ContentControl
         {
-            Content = _viewModel.Channels[channel - 1],
+            Content = _viewModel.Live.Channels[channel - 1],
             ContentTemplate = (DataTemplate)Resources[IsEditing ? "EditBox" : "Box"],
             Focusable = false,
             HorizontalAlignment = HorizontalAlignment.Left,
@@ -192,7 +192,7 @@ public partial class SofcomTreeView : UserControl
             if (o is ButtonBase or TextBoxBase or ScrollBar) return;
             if (o is not ContentControl { Tag: int channel }) continue;
 
-            _viewModel.Tree.Selected = _viewModel.Channels[channel - 1];
+            _viewModel.Tree.Selected = _viewModel.Live.Channels[channel - 1];
             if (!IsEditing) return;
 
             // leaves the field being typed in, which saves it
@@ -243,7 +243,7 @@ public partial class SofcomTreeView : UserControl
 
     private void ShowDrag(Point position)
     {
-        GhostText.Text = _viewModel.Channels[_dragged - 1].ShortName;
+        GhostText.Text = _viewModel.Live.Channels[_dragged - 1].ShortName;
         Ghost.Visibility = Visibility.Visible;
         Canvas.SetLeft(Ghost, position.X + 12);
         Canvas.SetTop(Ghost, position.Y + 8);

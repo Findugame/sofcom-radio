@@ -32,7 +32,8 @@
                                 FontSize="15"
                                 Style="{StaticResource IconButton}"
                                 ToolTip="{Binding Channel.MuteHelp}" />
-                        <Button Width="98"
+                        <Button x:Name="Talk"
+                                Width="98"
                                 MinHeight="30"
                                 Margin="8,0,6,0"
                                 VerticalAlignment="Center"
@@ -44,6 +45,12 @@
                                 FontSize="13"
                                 Style="{StaticResource SfTalk}"
                                 ToolTip="{Binding TalkHelp}" />
+                        <TextBlock Width="66"
+                                   VerticalAlignment="Center"
+                                   DockPanel.Dock="Right"
+                                   Foreground="{StaticResource SfDim}"
+                                   Text="{Binding Channel.Frequency, Mode=OneWay}"
+                                   TextAlignment="Right" />
                         <Button x:Name="Join"
                                 MinHeight="30"
                                 Padding="10,0"
@@ -92,7 +99,12 @@
                     <DataTrigger Binding="{Binding CanFold}" Value="False">
                         <Setter TargetName="Fold" Property="Visibility" Value="Hidden" />
                     </DataTrigger>
+                    <DataTrigger Binding="{Binding Channel.IsSelected}" Value="True">
+                        <Setter TargetName="Row" Property="BorderBrush" Value="{StaticResource SfDim}" />
+                        <Setter TargetName="Row" Property="BorderThickness" Value="2" />
+                    </DataTrigger>
                     <DataTrigger Binding="{Binding Channel.IsMuted}" Value="True">
+                        <Setter TargetName="Talk" Property="Opacity" Value="0.45" />
                         <Setter TargetName="ChannelName" Property="Foreground" Value="{StaticResource SfDim}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding Channel.IsReceiving}" Value="True">

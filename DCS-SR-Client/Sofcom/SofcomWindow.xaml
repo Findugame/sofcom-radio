@@ -387,7 +387,8 @@
                                     Margin="8,0,0,0"
                                     Click="Profile_Click"
                                     DockPanel.Dock="Right"
-                                    Style="{StaticResource SfButton}">
+                                    Style="{StaticResource SfButton}"
+                                    Visibility="{Binding IsFreeMode, Mode=OneWay, Converter={StaticResource SfVisible}}">
                                 <TextBlock Text="{Binding ProfileText}" TextTrimming="CharacterEllipsis" />
                             </Button>
 
@@ -455,17 +456,17 @@
                             </Popup>
                         </DockPanel>
                         <DockPanel Margin="0,10,0,0" LastChildFill="False">
-                            <StackPanel Orientation="Horizontal" Visibility="{Binding IsFreeMode, Mode=OneWay, Converter={StaticResource SfVisible}}">
-                                <RadioButton Content="Console" IsChecked="{Binding ShowStrips}" Style="{StaticResource SfTab}" />
-                                <RadioButton Content="Organigramme" IsChecked="{Binding ShowTree}" Style="{StaticResource SfTab}" />
-                            </StackPanel>
                             <TextBlock Height="38"
                                        Padding="0,8,0,0"
                                        FontFamily="{StaticResource SfFontTitle}"
                                        FontSize="19"
                                        Foreground="{StaticResource SfSand}"
-                                       Text="Mode Escouade"
-                                       Visibility="{Binding IsSquadMode, Mode=OneWay, Converter={StaticResource SfVisible}}" />
+                                       Text="Mode Libre"
+                                       Visibility="{Binding IsFreeMode, Mode=OneWay, Converter={StaticResource SfVisible}}" />
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding IsSquadMode, Mode=OneWay, Converter={StaticResource SfVisible}}">
+                                <RadioButton Content="Liste" IsChecked="{Binding ShowList}" Style="{StaticResource SfTab}" />
+                                <RadioButton Content="Organigramme" IsChecked="{Binding ShowTree}" Style="{StaticResource SfTab}" />
+                            </StackPanel>
                             <Button MinHeight="32"
                                     Margin="0,0,0,6"
                                     Background="{StaticResource SfSand}"
@@ -517,12 +518,17 @@
                     </StackPanel>
                 </Border>
 
-                <sofcom:SofcomTreeView Grid.Row="1" Visibility="{Binding ShowTree, Converter={StaticResource SfVisible}}" />
-                <sofcom:SofcomSquadView Grid.Row="1" Visibility="{Binding IsSquadMode, Mode=OneWay, Converter={StaticResource SfVisible}}" />
+                <DockPanel Grid.Row="1" Visibility="{Binding IsSquadMode, Mode=OneWay, Converter={StaticResource SfVisible}}">
+                    <sofcom:SofcomChannelBar DockPanel.Dock="Bottom" />
+                    <Grid>
+                        <sofcom:SofcomSquadView Visibility="{Binding ShowList, Mode=OneWay, Converter={StaticResource SfVisible}}" />
+                        <sofcom:SofcomTreeView Visibility="{Binding ShowTree, Mode=OneWay, Converter={StaticResource SfVisible}}" />
+                    </Grid>
+                </DockPanel>
 
                 <ItemsControl Grid.Row="1"
                               Margin="13,14,13,10"
-                              Visibility="{Binding ShowStrips, Converter={StaticResource SfVisible}}"
+                              Visibility="{Binding IsFreeMode, Mode=OneWay, Converter={StaticResource SfVisible}}"
                               ItemsSource="{Binding Channels}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -674,7 +680,16 @@
                             <ColumnDefinition />
                             <ColumnDefinition Width="100" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="4"
+                                   Margin="16,0,0,0"
+                                   VerticalAlignment="Center"
+                                   FontFamily="{StaticResource SfFontTitle}"
+                                   FontSize="22"
+                                   Text="{Binding Live.CountText}"
+                                   ToolTip="Canaux allumés, 10 au plus"
+                                   Visibility="{Binding IsSquadMode, Mode=OneWay, Converter={StaticResource SfVisible}}" />
                         <TextBlock VerticalAlignment="Center"
                                    FontFamily="{StaticResource SfFontBold}"
                                    Text="{Binding MicGainText, StringFormat='Micro, gain {0}'}" />

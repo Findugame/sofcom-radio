@@ -46,11 +46,15 @@ public class SofcomProfile
 
     [JsonPropertyName("canaux")] public List<SofcomChannel> Channels { get; set; } = new();
 
+    /// <summary>The squad table, see SofcomTable. It is not in the list of profiles.</summary>
+    [JsonIgnore] public bool IsTable { get; init; }
+
     public SofcomProfile Copy(string name)
     {
         return new SofcomProfile
         {
             Name = name,
+            IsTable = IsTable,
             PlacesLocked = PlacesLocked,
             Channels = Channels.Select(c => new SofcomChannel
                 {
@@ -82,6 +86,8 @@ public class SofcomProfiles
 
     // The array the SRS sync loop reads every 200 ms while connected
     private readonly DCSRadio[] _radios = new DCSRadio[Constants.MAX_RADIOS];
+
+    private volatile IReadOnlyList<SofcomChannel> _live;
 
     private SofcomProfiles()
     {
@@ -196,35 +202,6 @@ public class SofcomProfiles
         Current.Channels[channel - 1].Name = name;
         _radios[channel].name = name;
         Save();
-    }
-
-    /// <summary>Adds a channel, or empties it with a frequency of 0.</summary>
-    public void SetChannel(int channel, string name, double frequency)
-    {
-        if (Current.Locked) return;
-        SetName(channel, name);
-        SetFrequency(channel, frequency);
-        Changed?.Invoke();
-    }
-
-    /// <summary>After SofcomTree changed the current profile.</summary>
-    public void SaveTree()
-    {
-        Save();
-        Changed?.Invoke();
-    }
-
-    public void SetPlacesLocked(bool locked)
-    {
-        Current.PlacesLocked = locked;
-        SaveTree();
-    }
-
-    /// <summary>Puts an earlier copy of the current profile back.</summary>
-    public void Restore(SofcomProfile copy)
-    {
-        AddOrReplace(copy);
-        Apply(copy);
     }
 
     public void SetLocked(bool locked)
@@ -388,7 +365,20 @@ public class SofcomProfiles
     {
         // radio 0 is the aircraft intercom, not used here
         _radios[0] = CreateRadio(new SofcomChannel());
-        for (var i = 1; i <= SofcomTalk.ChannelCount; i++) _radios[i] = CreateRadio(Current.Channels[i - 1]);
+        for (var i = 1; i <= SofcomTalk.ChannelCount; i++) _radios[i] = CreateRadio((_live ?? Current.Channels)[i - 1]);
+    }
+
+    /// <summary>In the squad mode the ten radios follow the squad table. Null gives them back to the profile.</summary>
+    public void SetLive(IReadOnlyList<SofcomChannel> channels)
+    {
+        _live = channels;
+        BuildRadios();
+        for (var i = 1; i <= SofcomTalk.ChannelCount; i++) PushToSrs(i);
+    }
+
+    public bool IsRadioOn(int radio)
+    {
+        return (_live ?? Current.Channels)[radio - 1].Frequency != 0;
     }
 
     private static DCSRadio CreateRadio(SofcomChannel channel)

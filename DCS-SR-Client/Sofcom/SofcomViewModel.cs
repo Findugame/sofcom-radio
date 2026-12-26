@@ -44,17 +44,17 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         Srs = srs;
         Settings = SofcomSettings.Load();
         SelectedServer = Settings.Servers[Settings.SelectedServer];
-        SofcomTalk.SetArmedMask(Settings.ArmedNow);
+        SofcomTalk.SetArmedMask(Settings.ArmedChannels);
         SofcomTalk.KeysChoose = Settings.KeysChooseChannel;
         ShowFullForm = !CanQuickConnect;
 
         Channels = Enumerable.Range(1, SofcomTalk.ChannelCount)
             .Select(i => new SofcomChannelViewModel(i, this)).ToList();
 
+        Live = new SofcomSquadChannels(this);
         Options = new SofcomOptionsViewModel(this);
         Tree = new SofcomTreeViewModel(this);
         Squad = new SofcomSquadViewModel(this);
-        View = Settings.View ?? (Settings.ShowTree ? 1 : 0);
         SquadModeCommand = new DelegateCommand(() => SetSquadMode(true));
         FreeModeCommand = new DelegateCommand(() => SetSquadMode(false));
         ShowSettingsCommand = new DelegateCommand(() =>
@@ -91,6 +91,10 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     public MainWindowViewModel Srs { get; }
     public SofcomSettings Settings { get; }
     public List<SofcomChannelViewModel> Channels { get; }
+
+    /// <summary>The channels of the squad mode.</summary>
+    public SofcomSquadChannels Live { get; }
+
     public SofcomOptionsViewModel Options { get; }
     public SofcomTreeViewModel Tree { get; }
     public SofcomSquadViewModel Squad { get; }
@@ -136,22 +140,26 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     public bool ShowQuick => !ShowSettings && !IsOnline && !ShowFullForm;
     public bool ShowForm => !ShowSettings && !IsOnline && ShowFullForm;
     public bool ShowConsole => !ShowSettings && IsOnline;
-    public int View { get; private set; }
 
-    public bool ShowStrips
+    /// <summary>The free mode is the console. The squad mode has a list and a chart.</summary>
+    public bool IsSquadMode { get; private set; }
+
+    public bool IsFreeMode => !IsSquadMode;
+
+    public bool ShowList
     {
-        get => IsFreeMode && View != 1;
-        set => SetView(value, 0);
+        get => IsSquadMode && !Settings.ShowSquadChart;
+        set => ChooseChart(value, false);
     }
 
     public bool ShowTree
     {
-        get => IsFreeMode && View == 1;
-        set => SetView(value, 1);
+        get => IsSquadMode && Settings.ShowSquadChart;
+        set => ChooseChart(value, true);
     }
 
-    public bool IsSquadMode { get; private set; }
-    public bool IsFreeMode => !IsSquadMode;
+    /// <summary>For the small window: the ten channels, or the ones that are on in the squad mode.</summary>
+    public IReadOnlyList<SofcomChannelViewModel> SmallChannels => IsSquadMode ? Live.On : Channels;
 
     public string ConnectText => IsBusy ? "Connexion…" : "Se connecter";
     public string Error { get; private set; } = "";
@@ -274,32 +282,73 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         Settings.Save();
     }
 
-    private void SetView(bool isChosen, int view)
+    public void OnLiveChanged()
+    {
+        NotifyPropertyChanged(nameof(SmallChannels));
+    }
+
+    private void ChooseChart(bool isChosen, bool isChart)
     {
         // the other tab also reports that it is no longer chosen
-        if (!isChosen || View == view) return;
-        View = view;
-        Settings.View = view;
-        Settings.Save();
+        if (!isChosen || Settings.ShowSquadChart == isChart) return;
+
+        // the list shows what everyone has, not a change that is not finished
+        if (!isChart && Tree.IsEditing)
+        {
+            ShowNotice("Termine ou annule d'abord ta modification.");
+        }
+        else
+        {
+            Settings.ShowSquadChart = isChart;
+            SaveSoon();
+        }
+
+        NotifyPropertyChanged(nameof(ShowList));
+        NotifyPropertyChanged(nameof(ShowTree));
     }
 
     private void SetSquadMode(bool isOn)
     {
         if (IsSquadMode == isOn) return;
-        Settings.ArmedNow = SofcomTalk.ArmedMask;
-        Settings.IsSquadMode = isOn;
+        RememberTalk();
+
+        if (isOn)
+        {
+            Live.Start(Settings.SquadOn, Settings.SquadTalksOn);
+        }
+        else
+        {
+            Tree.StopEditing();
+            Live.Stop();
+            SofcomTalk.SetArmedMask(Settings.ArmedChannels);
+        }
+
         IsSquadMode = isOn;
+        SofcomSquad.Instance.SetActive(isOn);
+        NotifyPropertyChanged(nameof(ShowList));
+        NotifyPropertyChanged(nameof(ShowTree));
+        NotifyPropertyChanged(nameof(SmallChannels));
+        foreach (var channel in Channels) channel.Refresh();
         Settings.Save();
-        ReloadMode();
         Squad.Reload();
     }
 
-    /// <summary>Puts back what this mode listens to and talks on.</summary>
-    public void ReloadMode()
+    /// <summary>Each mode has its own choices, to find them back after the other one.</summary>
+    private void RememberTalk()
     {
-        SofcomSquad.Instance.SetActive(Settings.IsSquadMode);
-        SofcomTalk.SetArmedMask(Settings.ArmedNow);
-        foreach (var channel in Channels) channel.ReloadMuted();
+        if (IsSquadMode)
+        {
+            if (Settings.SquadOn == Live.OnMask && Settings.SquadTalksOn == Live.ArmedMask) return;
+            Settings.SquadOn = Live.OnMask;
+            Settings.SquadTalksOn = Live.ArmedMask;
+        }
+        else
+        {
+            if (Settings.ArmedChannels == SofcomTalk.ArmedMask) return;
+            Settings.ArmedChannels = SofcomTalk.ArmedMask;
+        }
+
+        SaveSoon();
     }
 
     private void SetStage(Stage stage)
@@ -457,15 +506,12 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
             FollowConnection();
             RefreshMic();
 
-            foreach (var channel in Channels) channel.Refresh();
+            // the other mode has no radio right now, it must not touch the volumes
+            foreach (var channel in IsSquadMode ? Live.Channels : Channels) channel.Refresh();
             Tree.Refresh();
             if (IsOnline) Squad.Refresh();
 
-            if (Settings.ArmedNow != SofcomTalk.ArmedMask)
-            {
-                Settings.ArmedNow = SofcomTalk.ArmedMask;
-                SaveSoon();
-            }
+            RememberTalk();
 
             if (_saveAt != 0 && DateTime.Now.Ticks > _saveAt)
             {
@@ -542,7 +588,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     {
         if (SofcomKeys.IsCapturing) return;
         ReloadTalkKey();
-        foreach (var channel in Channels) channel.ReloadKey();
+        foreach (var channel in Channels.Concat(Live.Channels)) channel.ReloadKey();
         Options.ReloadKeys();
     }
 
@@ -579,7 +625,6 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         NotifyPropertyChanged(nameof(IsLocked));
         NotifyPropertyChanged(nameof(IsUnlocked));
         foreach (var channel in Channels) channel.ReloadProfile();
-        Tree.OnProfileChanged();
     }
 
     private void ToggleLock()
