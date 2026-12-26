@@ -90,6 +90,54 @@ public static class SofcomTree
         return Children(profile, Aside).Aggregate(mask, (bits, n) => bits | (1 << n));
     }
 
+    /// <summary>The channels of a player: those of his group, and those of what he leads.</summary>
+    public static int ChannelsFor(SofcomProfile profile, SofcomPost post)
+    {
+        var mask = ChannelsFor(profile, Find(profile, post.Place));
+        return mask == 0 ? 0 : mask | ChannelsFor(profile, Find(profile, post.Leads));
+    }
+
+    /// <summary>What somebody in a group can lead: his group and the ones above it.</summary>
+    public static List<string> CanLead(SofcomProfile profile, string place)
+    {
+        var names = new List<string>();
+        for (var n = Find(profile, place); n > 0; n = ParentOf(profile, n)) names.Add(profile.Channels[n - 1].Name);
+
+        // everyone in the command or in the squad channel already leads it
+        if (IsLeader(profile, place)) names.RemoveAt(0);
+        return names;
+    }
+
+    /// <summary>Without the groups that do not exist, and what cannot be led from there.</summary>
+    public static SofcomPost Clean(SofcomProfile profile, SofcomPost post)
+    {
+        var channel = Find(profile, post.Place);
+        if (channel == 0) return SofcomPost.None;
+        var leads = CanLead(profile, post.Place)
+            .FirstOrDefault(n => n.Equals(post.Leads, StringComparison.OrdinalIgnoreCase));
+        return new SofcomPost(profile.Channels[channel - 1].Name, leads ?? "");
+    }
+
+    /// <summary>Can move somebody else.</summary>
+    public static bool IsBoss(SofcomProfile profile, SofcomPost post)
+    {
+        post = Clean(profile, post);
+        return post.Leads.Length > 0 || IsLeader(profile, post.Place);
+    }
+
+    /// <summary>The squad leaders and the command move everyone, a team leader only moves his team.</summary>
+    public static bool CanAssign(SofcomProfile profile, SofcomPost boss, SofcomPost from, SofcomPost to)
+    {
+        boss = Clean(profile, boss);
+        if (IsLeader(profile, boss.Place) || IsLeader(profile, boss.Leads)) return true;
+
+        var team = Find(profile, boss.Leads);
+        if (team == 0) return false;
+
+        return new[] { from.Place, to.Place, from.Leads, to.Leads }.Select(name => Find(profile, name))
+            .All(n => n == 0 || IsUnder(profile, n, team));
+    }
+
     private static bool IsCommand(SofcomProfile profile, int channel)
     {
         return channel > 0 && ParentOf(profile, channel) == Top && IsNamed(profile, channel, CommandNames);

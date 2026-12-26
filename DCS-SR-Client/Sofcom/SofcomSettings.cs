@@ -74,6 +74,7 @@ public class SofcomSettings
 
     // the group, to come back to it after a crash in the middle of an operation
     public string Place { get; set; } = "";
+    public string Leads { get; set; } = "";
     public DateTime PlaceTime { get; set; }
 
     public static SofcomSettings Load()

@@ -122,14 +122,67 @@
                                    FontSize="13"
                                    Foreground="{StaticResource SfDim}"
                                    Text="{Binding Note}" />
-                        <TextBlock x:Name="Person"
-                                   Margin="{Binding Indent}"
-                                   VerticalAlignment="Center"
-                                   Text="{Binding Name, Mode=OneWay}"
-                                   TextTrimming="CharacterEllipsis" />
+                        <Button x:Name="Lead"
+                                MinHeight="26"
+                                Padding="10,0"
+                                Click="Lead_Click"
+                                Content="Chef"
+                                Cursor="Hand"
+                                DockPanel.Dock="Right"
+                                FontSize="13"
+                                Style="{StaticResource SfButton}"
+                                Visibility="Hidden" />
+                        <Popup x:Name="Menu"
+                               AllowsTransparency="True"
+                               Placement="Bottom"
+                               PlacementTarget="{Binding ElementName=Lead}"
+                               StaysOpen="False"
+                               VerticalOffset="2">
+                            <Border Padding="8,8,8,2"
+                                    Background="{StaticResource SfPanel}"
+                                    BorderBrush="{StaticResource SfSand}"
+                                    BorderThickness="1"
+                                    DataContext="{Binding Choices}">
+                                <ItemsControl ItemsSource="{Binding}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button MinHeight="34"
+                                                    Margin="0,0,0,6"
+                                                    HorizontalContentAlignment="Left"
+                                                    Command="{Binding Command}"
+                                                    Content="{Binding Text}"
+                                                    Style="{StaticResource SfButton}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </Popup>
+                        <StackPanel Margin="{Binding Indent}" Orientation="Horizontal">
+                            <TextBlock x:Name="Person"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding Name, Mode=OneWay}" />
+                            <TextBlock Margin="10,0,0,0"
+                                       VerticalAlignment="Center"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="12"
+                                       Foreground="{StaticResource SfSand}"
+                                       Text="&#xE735;"
+                                       Visibility="{Binding IsLeader, Mode=OneWay, Converter={StaticResource SfVisible}}" />
+                            <TextBlock Margin="6,0,0,0"
+                                       VerticalAlignment="Center"
+                                       FontSize="14"
+                                       Foreground="{StaticResource SfSand}"
+                                       Text="{Binding LeadsText, Mode=OneWay}" />
+                        </StackPanel>
                     </DockPanel>
                 </Border>
                 <DataTemplate.Triggers>
+                    <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Lead" Property="Visibility" Value="Visible" />
+                    </Trigger>
+                    <DataTrigger Binding="{Binding HasChoices, Mode=OneWay}" Value="False">
+                        <Setter TargetName="Lead" Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
                     <DataTrigger Binding="{Binding CanMove}" Value="True">
                         <Setter TargetName="Row" Property="Cursor" Value="SizeAll" />
                     </DataTrigger>
@@ -166,6 +219,10 @@
                 <StackPanel DockPanel.Dock="Top">
                     <TextBlock Foreground="{StaticResource SfDim}" Text="Ta place" />
                     <TextBlock FontFamily="{StaticResource SfFontTitle}" FontSize="28" Text="{Binding Squad.MyPlaceText}" />
+                    <TextBlock FontFamily="{StaticResource SfFontBold}"
+                               Foreground="{StaticResource SfSand}"
+                               Text="{Binding Squad.MyLeadsText}"
+                               Visibility="{Binding Squad.IsLeading, Mode=OneWay, Converter={StaticResource SfVisible}}" />
                     <TextBlock Margin="0,4,0,0" Text="{Binding Squad.MyChannelsText}" TextWrapping="Wrap" />
                     <Button Margin="0,12,0,0"
                             HorizontalAlignment="Left"
