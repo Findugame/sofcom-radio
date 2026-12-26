@@ -55,7 +55,8 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         Tree = new SofcomTreeViewModel(this);
         Squad = new SofcomSquadViewModel(this);
         View = Settings.View ?? (Settings.ShowTree ? 1 : 0);
-        SofcomSquad.Instance.SetActive(Settings.IsSquadMode);
+        SquadModeCommand = new DelegateCommand(() => SetSquadMode(true));
+        FreeModeCommand = new DelegateCommand(() => SetSquadMode(false));
         ShowSettingsCommand = new DelegateCommand(() =>
         {
             Options.ReloadKeys();
@@ -97,6 +98,8 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
 
     public ICommand ConnectCommand { get; }
     public ICommand ShowSettingsCommand { get; }
+    public ICommand SquadModeCommand { get; }
+    public ICommand FreeModeCommand { get; }
     public ICommand HideSettingsCommand { get; }
     public ICommand DisconnectCommand { get; }
     public ICommand ShowFormCommand { get; }
@@ -137,21 +140,18 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
 
     public bool ShowStrips
     {
-        get => View == 0;
+        get => IsFreeMode && View != 1;
         set => SetView(value, 0);
     }
 
     public bool ShowTree
     {
-        get => View == 1;
+        get => IsFreeMode && View == 1;
         set => SetView(value, 1);
     }
 
-    public bool ShowSquad
-    {
-        get => View == 2;
-        set => SetView(value, 2);
-    }
+    public bool IsSquadMode { get; private set; }
+    public bool IsFreeMode => !IsSquadMode;
 
     public string ConnectText => IsBusy ? "Connexion…" : "Se connecter";
     public string Error { get; private set; } = "";
@@ -276,14 +276,22 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
 
     private void SetView(bool isChosen, int view)
     {
-        // the two other tabs also report that they are no longer chosen
+        // the other tab also reports that it is no longer chosen
         if (!isChosen || View == view) return;
-        // the console and the chart are the free mode, the squad tab is the other one
-        Settings.ArmedNow = SofcomTalk.ArmedMask;
         View = view;
         Settings.View = view;
         Settings.Save();
+    }
+
+    private void SetSquadMode(bool isOn)
+    {
+        if (IsSquadMode == isOn) return;
+        Settings.ArmedNow = SofcomTalk.ArmedMask;
+        Settings.IsSquadMode = isOn;
+        IsSquadMode = isOn;
+        Settings.Save();
         ReloadMode();
+        Squad.Reload();
     }
 
     /// <summary>Puts back what this mode listens to and talks on.</summary>
@@ -367,6 +375,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         SetStage(Stage.Leaving);
         SofcomTalk.Release();
         SofcomSquad.Instance.Leave();
+        SetSquadMode(false);
         if (Srs.IsConnected) await Srs.ConnectAsync(); // the SRS command is a switch
 
         // let the old connection finish closing before a new one can start

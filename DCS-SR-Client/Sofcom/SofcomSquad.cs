@@ -15,7 +15,7 @@ public record SofcomPost(string Place, string Leads)
 
 /// <summary>Somebody on the server.</summary>
 /// <param name="IsSofcom">false for a player on the original SRS, whose radio does not follow the groups</param>
-/// <param name="IsActive">false in the free mode, where the group is only shown</param>
+/// <param name="IsActive">false in the free mode, where nobody has a group</param>
 public record SofcomMember(string Guid, string Name, SofcomPost Post, bool IsMe, bool IsSofcom,
     bool IsActive);
 
@@ -55,6 +55,7 @@ public class SofcomSquad
     public void SetActive(bool isActive)
     {
         _isActive = isActive;
+        if (!isActive) _orders.Clear();
         Announce();
     }
 
@@ -102,25 +103,27 @@ public class SofcomSquad
         IReadOnlyCollection<(string Guid, string Name, string Unit)> others)
     {
         var notes = others.Select(o => (o.Guid, o.Name, Note: Read(o.Unit))).ToList();
-        var leaders = notes.Where(o => o.Note != null && SofcomTree.IsBoss(profile, o.Note.Post)).ToList();
+        var leaders = notes.Where(o => o.Note is { IsActive: true } && SofcomTree.IsBoss(profile, o.Note.Post)).ToList();
 
         // two leaders at the same moment: every radio must pick the same one
         var forMe = leaders.Where(l => l.Note.Orders.ContainsKey(myGuid))
             .Select(l => (l.Name, l.Guid, Order: l.Note.Orders[myGuid]))
             .OrderByDescending(o => o.Order.Version).ThenBy(o => o.Guid, StringComparer.Ordinal).FirstOrDefault();
 
-        if (forMe.Order != null && forMe.Order.Version > _version && forMe.Order.Version <= _version + 1000)
+        if (_isActive && forMe.Order != null && forMe.Order.Version > _version && forMe.Order.Version <= _version + 1000)
             SetMyPost(profile, SofcomTree.Clean(profile, forMe.Order.Post), forMe.Order.Version, forMe.Name);
 
         CleanOrders(profile, notes);
 
-        var members = new List<SofcomMember> { new(myGuid, myName, SofcomTree.Clean(profile, MyPost), true, true, _isActive) };
+        var mine = _isActive ? SofcomTree.Clean(profile, MyPost) : SofcomPost.None;
+        var members = new List<SofcomMember> { new(myGuid, myName, mine, true, true, _isActive) };
         foreach (var (guid, name, note) in notes)
         {
-            var post = note?.Post ?? SofcomPost.None;
+            // his radio remembers his group in the free mode, but he is not in it any more
+            var post = note is { IsActive: true } ? note.Post : SofcomPost.None;
 
             // shown at once where I put him, or where a leader put a player on the original SRS
-            if (_orders.TryGetValue(guid, out var order))
+            if (note is not { IsActive: false } && _orders.TryGetValue(guid, out var order))
                 post = order.Post;
             else if (note == null)
                 post = leaders.Where(l => l.Note.Orders.ContainsKey(guid))
@@ -139,7 +142,7 @@ public class SofcomSquad
     {
         var changed = false;
 
-        if (!SofcomTree.IsBoss(profile, MyPost))
+        if (!_isActive || !SofcomTree.IsBoss(profile, MyPost))
         {
             changed = _orders.Count > 0;
             _orders.Clear();
@@ -156,7 +159,7 @@ public class SofcomSquad
 
             // a player on the original SRS has no memory: the leaders share theirs, so one of them can go away
             foreach (var guid in notes.Where(n => n.Note == null).Select(n => n.Guid))
-            foreach (var other in notes.Where(n => n.Note != null && SofcomTree.IsBoss(profile, n.Note.Post)))
+            foreach (var other in notes.Where(n => n.Note is { IsActive: true } && SofcomTree.IsBoss(profile, n.Note.Post)))
             {
                 if (!other.Note.Orders.TryGetValue(guid, out var theirs)) continue;
                 if (_orders.TryGetValue(guid, out var mine) && mine.Version >= theirs.Version) continue;

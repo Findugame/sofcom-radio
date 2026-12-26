@@ -39,15 +39,14 @@ public class SofcomSquadPerson : PropertyChangedBaseClass
     public bool CanMove { get; init; }
     public string Name => Member.IsMe ? $"{Member.Name} (toi)" : Member.Name;
     public bool IsMe => Member.IsMe;
-    public string Note => !Member.IsSofcom ? "SRS" : Member.IsActive ? "" : "libre";
+    public string Note => Member.IsSofcom ? "" : "SRS";
     public string LeadsText => Member.Post.Leads.Length == 0 ? "" : $"chef de {Member.Post.Leads}";
     public bool IsLeader => Member.Post.Leads.Length > 0;
 
     public string LeaderButtonText => IsLeader ? "Plus chef" : "Chef";
     public bool CanBeLeader { get; init; }
     public ICommand LeaderCommand { get; init; }
-    public string Help => !Member.IsSofcom ? "Il est sur SRS : il règle ses canaux lui-même."
-        : Member.IsActive ? null : "Il est en mode libre : sa place ne change pas ses canaux.";
+    public string Help => Member.IsSofcom ? null : "Il est sur SRS : il règle ses canaux lui-même.";
     public bool IsTalking { get; set; }
 }
 
@@ -71,7 +70,13 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
     /// <summary>SofcomSquadRow and SofcomSquadPerson, in display order.</summary>
     public List<object> Rows { get; private set; } = new();
 
+    /// <summary>In the squad mode, without a group yet.</summary>
     public List<SofcomSquadPerson> Unplaced { get; private set; } = new();
+
+    /// <summary>In the free mode, or on the original SRS: not part of the squad.</summary>
+    public List<SofcomSquadPerson> Free { get; private set; } = new();
+
+    public bool HasFree => Free.Count > 0;
     public bool HasUnplaced => Unplaced.Count > 0;
     public string MyPlaceText { get; private set; } = "Aucune";
     public string MyLeadsText { get; private set; } = "";
@@ -99,6 +104,13 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
         Refresh();
     }
 
+    /// <summary>The mode changed: the list must not wait.</summary>
+    public void Reload()
+    {
+        _tick = 0;
+        if (_parent.IsOnline) Refresh();
+    }
+
     public void Refresh()
     {
         // three times a second is enough for the groups, the voices are followed at every call
@@ -112,7 +124,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
 
         var talking = _parent.Channels.Where(c => c.IsReceiving).Select(c => c.Status).ToHashSet();
         var isMicOpen = _parent.Channels.Any(c => c.IsTransmitting);
-        foreach (var person in Rows.OfType<SofcomSquadPerson>().Concat(Unplaced))
+        foreach (var person in Rows.OfType<SofcomSquadPerson>().Concat(Unplaced).Concat(Free))
             person.IsTalking = person.IsMe ? isMicOpen : talking.Contains(person.Member.Name);
     }
 
@@ -235,8 +247,10 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
 
         Rows = rows;
         var isBoss = SofcomTree.IsBoss(Profile, Squad.MyPost);
-        Unplaced = _members.Where(m => m.Post.Place.Length == 0)
+        Unplaced = _members.Where(m => m.Post.Place.Length == 0 && m.IsActive)
             .Select(m => new SofcomSquadPerson { Member = m, CanMove = m.IsMe || isBoss }).ToList();
+        Free = _members.Where(m => m.Post.Place.Length == 0 && !m.IsActive)
+            .Select(m => new SofcomSquadPerson { Member = m, CanMove = !m.IsSofcom && isBoss }).ToList();
 
         var mine = _members.First(m => m.IsMe).Post;
         HasPlace = mine.Place.Length > 0;
