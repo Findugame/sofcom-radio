@@ -38,7 +38,7 @@ namespace Ciribob.DCS.SimpleRadio.Standalone.Client.UI.ClientWindow;
 
 public class MainWindowViewModel : PropertyChangedBaseClass, IHandle<TCPClientStatusMessage>,
     IHandle<VOIPStatusMessage>, IHandle<ProfileChangedMessage>, IHandle<EAMConnectedMessage>,
-    IHandle<EAMDisconnectMessage>, IHandle<ServerSettingsUpdatedMessage>, IHandle<AutoConnectMessage>
+    IHandle<EAMDisconnectMessage>, IHandle<ServerSettingsUpdatedMessage>
 {
     private readonly AudioManager _audioManager;
 
@@ -334,62 +334,6 @@ public class MainWindowViewModel : PropertyChangedBaseClass, IHandle<TCPClientSt
         }
     }
 
-    public async Task HandleAsync(AutoConnectMessage message, CancellationToken cancellationToken)
-    {
-        if (IsConnected)
-        {
-            if (ServerAddress == message.Address)
-            {
-                Logger.Info(
-                    $"Ignoring auto connect message as we are already connected to the server {message.Address}");
-            }
-            else
-            {
-                // Show auto connect mismatch prompt if setting has been enabled (default), otherwise automatically switch server
-                bool showPrompt = _globalSettings.GetClientSettingBool(GlobalSettingsKeys.AutoConnectMismatchPrompt);
-
-                bool switchServer = !showPrompt;
-                if (showPrompt)
-                {
-                    WindowHelper.BringProcessToFront(Process.GetCurrentProcess());
-                    var result = await await Application.Current.Dispatcher.InvokeAsync(async () =>
-                        await TaskDialog.ShowDialogAsync(WindowHelper.GetForegroundWindow(), new TaskDialogPage
-                        {
-                            Caption = Resources.MsgBoxMismatch,
-                            // Would you like to connect to the advertised server?
-                            Heading = $"{Resources.MsgBoxMismatchText4}",
-                            // Detailed of wants to connect to vs which we are currently connected to.
-                            Text =
-                                $"{Resources.MsgBoxMismatchText1} {message.Address}\n{Resources.MsgBoxMismatchText2} {ServerAddress}\n{Resources.MsgBoxMismatchText3}",
-                            Icon = TaskDialogIcon.Warning,
-                            Buttons = [TaskDialogButton.Yes, TaskDialogButton.No],
-                            SizeToContent = true,
-                        })
-                    );
-
-                    switchServer = result == TaskDialogButton.Yes;
-                }
-
-                if (switchServer)
-                {
-                    Logger.Info($"Switching from {ServerAddress} to {message.Address}");
-                    ConnectIsEnabled = false;
-                    ServerAddress = message.Address;
-                    Stop();
-                    ConnectIsEnabled = false;
-                    await Task.Delay(2000);
-                    await ConnectAsync();
-                }
-            }
-        }
-        else
-        {
-            Logger.Info($"Received auto connect message for {message.Address} - Connecting");
-            ServerAddress = message.Address;
-            await ConnectAsync();
-        }
-    }
-
     public async Task HandleAsync(EAMConnectedMessage message, CancellationToken cancellationToken)
     {
         ClientStateSingleton.Instance.LastSeenName = EAMName;
@@ -446,7 +390,7 @@ public class MainWindowViewModel : PropertyChangedBaseClass, IHandle<TCPClientSt
 
                 _dcsManager?.Stop();
 
-                _dcsManager = new DCSRadioSyncManager(ClientStateSingleton.Instance.ShortGUID);
+                _dcsManager = new DCSRadioSyncManager();
                 _dcsManager.Start();
                 IsRadioReady = true;
             }

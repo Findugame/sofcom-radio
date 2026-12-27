@@ -1,15 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Net;
-using System.Net.Sockets;
-using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization.Metadata;
 using System.Threading;
 using System.Threading.Tasks;
 using Caliburn.Micro;
-using Ciribob.DCS.SimpleRadio.Standalone.Client.Network.DCS.Models;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Network.DCS.Models.DCSState;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Singletons;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
@@ -42,13 +37,8 @@ public class DCSRadioSyncHandler : IHandle<EAMConnectedMessage>, IHandle<EAMDisc
     private readonly GlobalSettingsStore _globalSettings = GlobalSettingsStore.Instance;
 
     private readonly SyncedServerSettings _serverSettings = SyncedServerSettings.Instance;
-    private UdpClient _dcsRadioUpdateSender;
-
-    private UdpClient _dcsUdpListener;
 
     private long _identStart;
-
-    private volatile bool _stop;
 
     private volatile bool _stopExternalAWACSMode;
     private DCSRadio[] _awacsRadios;
@@ -87,83 +77,12 @@ public class DCSRadioSyncHandler : IHandle<EAMConnectedMessage>, IHandle<EAMDisc
         
         //reset last sent
         _clientStateSingleton.LastSent = 0;
-
-        Task.Run(async Task () =>
-        {
-            while (!_stop)
-                try
-                {
-                    var localEp = new IPEndPoint(IPAddress.Any,
-                        _globalSettings.GetNetworkSetting(GlobalSettingsKeys.DCSIncomingUDP));
-                    _dcsUdpListener = new UdpClient(localEp);
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    Logger.Warn(ex,
-                        $"Unable to bind to the DCS Export Listener Socket Port: {_globalSettings.GetNetworkSetting(GlobalSettingsKeys.DCSIncomingUDP)}");
-                    await Task.Delay(TimeSpan.FromMilliseconds(500));
-                }
-
-            while (!_stop)
-                try
-                {
-                    var result = await _dcsUdpListener.ReceiveAsync();
-                    var bytes = result.Buffer;
-                    var groupEp = result.RemoteEndPoint;
-                    var str = Encoding.UTF8.GetString(
-                        bytes, 0, bytes.Length).Trim();
-
-                    var message =
-                        JsonSerializer.Deserialize<DCSPlayerRadioInfo>(str, new JsonSerializerOptions() { IncludeFields = true });
-
-                    Logger.Debug($"Recevied Message from DCS {str}");
-
-                    if (!string.IsNullOrWhiteSpace(message.name) && message.name != "Unknown" &&
-                        message.name != _clientStateSingleton.LastSeenName)
-                        _clientStateSingleton.LastSeenName = message.name;
-
-                    _clientStateSingleton.DcsExportLastReceived = DateTime.Now.Ticks;
-                    
-                    //Ignore DCS if we're in EAM mode
-                    if (!_clientStateSingleton.ExternalAWACSModelSelected)
-                    {
-                        //sync with others
-                        //Radio info is marked as Stale for FC3 aircraft after every frequency change
-                        await ProcessRadioInfoAsync(message);
-                    }
-                }
-                catch (SocketException e)
-                {
-                    // SocketException is raised when closing app/disconnecting, ignore so we don't log "irrelevant" exceptions
-                    if (!_stop) Logger.Error(e, "SocketException Handling DCS Message");
-                }
-                catch (Exception e)
-                {
-                    Logger.Error(e, "Exception Handling DCS Message");
-                }
-
-            try
-            {
-                _dcsUdpListener.Close();
-            }
-            catch (Exception e)
-            {
-                Logger.Error(e, "Exception stopping DCS listener ");
-            }
-        });
     }
-
 
     public async Task ProcessRadioInfoAsync(DCSPlayerRadioInfo message)
     {
         // determine if its changed by comparing old to new
         var update = await UpdateRadioAsync(message);
-
-        //send to DCS UI
-        await SendRadioUpdateToDCSAsync();
-
-        Logger.Debug("Update sent to DCS");
 
         var diff = new TimeSpan(DateTime.Now.Ticks - _clientStateSingleton.LastSent);
 
@@ -191,72 +110,6 @@ public class DCSRadioSyncHandler : IHandle<EAMConnectedMessage>, IHandle<EAMDisc
                     DISEntityId = _globalSettings.GetClientSettingInt(GlobalSettingsKeys.DISEntityID)
                 }
             });
-        }
-    }
-
-    //send updated radio info back to DCS for ingame GUI
-    private async Task SendRadioUpdateToDCSAsync()
-    {
-        if (_dcsRadioUpdateSender == null) _dcsRadioUpdateSender = new UdpClient();
-
-        try
-        {
-            var tunedClients = new int[11];
-
-            if (_clientStateSingleton.IsConnected
-                && _clientStateSingleton.DcsPlayerRadioInfo != null
-                && _clientStateSingleton.DcsPlayerRadioInfo.IsCurrent())
-                for (var i = 0; i < tunedClients.Length; i++)
-                {
-                    var clientRadio = _clientStateSingleton.DcsPlayerRadioInfo.radios[i];
-
-                    if (clientRadio.modulation != Modulation.DISABLED)
-                        tunedClients[i] =
-                            _clientStateSingleton.ClientsOnFreq(clientRadio.freq, clientRadio.modulation);
-                }
-
-            //get currently transmitting or receiving
-            var combinedState = new CombinedRadioState
-            {
-                RadioInfo = _clientStateSingleton.DcsPlayerRadioInfo,
-                RadioSendingState = _clientStateSingleton.RadioSendingState,
-                RadioReceivingState = _clientStateSingleton.RadioReceivingState,
-                ClientCountConnected = _clients.Total,
-                TunedClients = tunedClients
-            };
-
-            var message = JsonSerializer.Serialize(combinedState, new JsonSerializerOptions()
-            {
-
-                //   NullValueHandling = NullValueHandling.Ignore,
-                TypeInfoResolver = new DefaultJsonTypeInfoResolver()
-                {
-                    Modifiers = { JsonDCSPropertiesResolver.StripDCSIgnored },
-                },
-                IncludeFields = true,
-            }) + "\n";
-
-            var byteData =
-                Encoding.UTF8.GetBytes(message);
-
-            //Logger.Info("Sending Update over UDP 7080 DCS - 7082 Flight Panels: \n"+message);
-
-            await _dcsRadioUpdateSender.SendAsync(byteData, byteData.Length,
-                new IPEndPoint(IPAddress.Parse("127.0.0.1"),
-                    _globalSettings.GetNetworkSetting(GlobalSettingsKeys.OutgoingDCSUDPInfo))); //send to DCS
-            await _dcsRadioUpdateSender.SendAsync(byteData, byteData.Length,
-                new IPEndPoint(IPAddress.Parse("127.0.0.1"),
-                    _globalSettings.GetNetworkSetting(GlobalSettingsKeys
-                        .OutgoingDCSUDPOther))); // send to Flight Control Panels
-            await WebSocketCommandHandler.SendAsync(byteData);
-        }
-        catch (ObjectDisposedException) when (_stop)
-        {
-            // Eat, we're stopping.
-        }
-        catch (Exception e) when (!_stop)
-        {
-            Logger.Error(e, "Exception Sending DCS Radio Update Message");
         }
     }
 
@@ -601,23 +454,6 @@ public class DCSRadioSyncHandler : IHandle<EAMConnectedMessage>, IHandle<EAMDisc
     {
         EventBus.Instance.Unsubscribe(this);
         StopExternalAWACSModeLoop();
-        _stop = true;
-        try
-        {
-            _dcsUdpListener?.Close();
-        }
-        catch (Exception)
-        {
-        }
-
-        try
-        {
-            _dcsRadioUpdateSender?.Close();
-        }
-        catch (Exception)
-        {
-            //IGNORE
-        }
 
         _clientStateSingleton.DcsExportLastReceived = -1;
     }

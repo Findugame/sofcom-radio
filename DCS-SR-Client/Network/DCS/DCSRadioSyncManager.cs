@@ -1,16 +1,15 @@
 ﻿using System;
 using System.Windows;
 using System.Windows.Threading;
-using Ciribob.DCS.SimpleRadio.Standalone.Client.Network.LotATC;
-using Ciribob.DCS.SimpleRadio.Standalone.Client.Network.VAICOM;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Singletons;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Network.Singletons;
 using NLog;
 using LogManager = NLog.LogManager;
 
 /**
-Keeps radio information in Sync Between DCS and
+Keeps the radio information up to date.
 
+SOFCOM: the links with DCS, LotATC, VAICOM and the remote control programs are removed, nothing listens on this computer.
 **/
 
 namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Network.DCS;
@@ -23,26 +22,12 @@ public class DCSRadioSyncManager
     private readonly ConnectedClientsSingleton _clients = ConnectedClientsSingleton.Instance;
 
     private readonly ClientStateSingleton _clientStateSingleton = ClientStateSingleton.Instance;
-    private readonly DCSGameGuiHandler _dcsGameGuiHandler;
     private readonly DCSRadioSyncHandler _dcsRadioSyncHandler;
 
-    private readonly DCSLineOfSightHandler _lineOfSightHandler;
-    private readonly LotATCSyncHandler _lotATCSyncHandler;
-    private readonly UDPCommandHandler _udpCommandHandler;
-    private readonly WebSocketCommandHandler _webSocketCommandHandler;
-
-    private VAICOMSyncHandler _vaicomHandler;
-
-    public DCSRadioSyncManager(string guid)
+    public DCSRadioSyncManager()
     {
         IsListening = false;
-        _lineOfSightHandler = new DCSLineOfSightHandler(guid);
-        _udpCommandHandler = new UDPCommandHandler();
-        _webSocketCommandHandler = new WebSocketCommandHandler();
-        _dcsGameGuiHandler = new DCSGameGuiHandler();
         _dcsRadioSyncHandler = new DCSRadioSyncHandler();
-        _vaicomHandler = new VAICOMSyncHandler();
-        _lotATCSyncHandler = new LotATCSyncHandler(guid);
 
         _clearRadio = new DispatcherTimer(DispatcherPriority.Background, Application.Current.Dispatcher)
             { Interval = TimeSpan.FromSeconds(1) };
@@ -70,21 +55,9 @@ public class DCSRadioSyncManager
 
     public void Start()
     {
-        DcsListener();
-        IsListening = true;
-    }
-
-
-    private void DcsListener()
-    {
         _dcsRadioSyncHandler.Start();
-        _dcsGameGuiHandler.Start();
-        _lineOfSightHandler.Start();
-        _udpCommandHandler.Start();
-        _webSocketCommandHandler.Start();
         _clearRadio.Start();
-        _vaicomHandler.Start();
-        _lotATCSyncHandler.Start();
+        IsListening = true;
     }
 
     public void Stop()
@@ -93,11 +66,5 @@ public class DCSRadioSyncManager
 
         _clearRadio.Stop();
         _dcsRadioSyncHandler.Stop();
-        _dcsGameGuiHandler.Stop();
-        _lineOfSightHandler.Stop();
-        _udpCommandHandler.Stop();
-        _webSocketCommandHandler.Stop();
-        _vaicomHandler.Stop();
-        _lotATCSyncHandler.Stop();
     }
 }
