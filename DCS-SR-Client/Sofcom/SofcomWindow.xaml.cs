@@ -33,6 +33,8 @@ public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessa
     {
         GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
 
+        var cap = Environment.GetEnvironmentVariable("SOFCOM_CAPTURE");
+        if (cap != null) SofcomCapture.Prepare(cap);
         InitializeComponent();
         Title = $"SOFCOM Radio {SofcomInfo.Version}";
 
@@ -61,7 +63,7 @@ public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessa
             if (_viewModel.ShowForm && _viewModel.Callsign.Length > 0 && Password.Password.Length == 0)
                 Password.Focus();
 
-            await _viewModel.StartAsync();
+            if (cap != null) await SofcomCapture.RunAsync(this, _viewModel); else await _viewModel.StartAsync();
         };
     }
 

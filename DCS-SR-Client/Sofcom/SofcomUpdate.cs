@@ -19,7 +19,7 @@ namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 public class SofcomUpdate : PropertyChangedBaseClass
 {
     // Written by .github/workflows/sofcom-release.yml
-    private const string PageUrl = "https://github.com/Findugame/sofcom-radio/releases/latest/download/";
+    private const string PageUrl = "http://127.0.0.1:8099/";
     private const string InfoFile = "version.json";
     private const string InstallerFile = "SOFCOM-Radio-Installation.exe";
 
