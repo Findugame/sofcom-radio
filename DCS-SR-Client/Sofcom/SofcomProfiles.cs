@@ -167,7 +167,7 @@ public class SofcomProfiles
     public const string StartProfileName = "Base";
 
     /// <summary>The channels everyone may have. The other ones of the squad table can be behind a password.</summary>
-    public static readonly string[] PublicChannels = { "SUNRAY", "GENERAL" };
+    public static string[] PublicChannels => new[] { "SUNRAY", "GENERAL" };
 
     public const string ServerProfileName = "Profil du serveur";
 
