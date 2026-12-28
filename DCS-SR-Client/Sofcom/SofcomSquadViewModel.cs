@@ -119,6 +119,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
             settings.SquadTalksOn = 0;
         }
 
+        SofcomProfiles.Instance.FollowTable(Profile, Profile);
         FoldOthers();
         _hasDeclined = false;
         _tick = 0;
@@ -287,12 +288,24 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
         _parent.Settings.Place = Squad.MyPost.Place;
         _parent.Settings.Leads = Squad.MyPost.Leads;
         _parent.Live.Reload();
+        if (before.Channels.Any(c => c.IsHidden) && !SofcomTable.Instance.IsLocked) ListenAgain();
+        SofcomProfiles.Instance.FollowTable(before, Profile);
         _parent.Tree.OnTableChanged();
         _parent.Options.ReloadCode();
         FoldOthers();
         _drawn = null;
         if (_members.Count > 0) Draw();
         if (_parent.IsSquadMode) _parent.ShowNotice("L'organigramme a été mis à jour.");
+    }
+
+    /// <summary>The frequencies are there at last: the channels of my group that were hidden go on.</summary>
+    private void ListenAgain()
+    {
+        var channel = SofcomTree.Find(Profile, Squad.MyPost.Place);
+        _parent.Settings.SquadOn = SofcomTree.ListensTo(Profile, Squad.MyPost);
+        _parent.Settings.SquadTalksOn = channel == 0 ? 0 : 1 << channel;
+        _parent.Live.Set(_parent.Settings.SquadOn, _parent.Settings.SquadTalksOn);
+        _parent.SaveSoon();
     }
 
     /// <summary>With several squads, only mine is open. The command sees them all.</summary>

@@ -49,7 +49,7 @@ public class SofcomSquadChannelViewModel : SofcomChannelViewModel
 
     public override string Frequency
     {
-        get => Shown.Frequency == 0 ? "" : Shown.Frequency.ToString("0.000", CultureInfo.InvariantCulture);
+        get => Shown.IsHidden ? "Masqué" : Shown.Frequency == 0 ? "" : Shown.Frequency.ToString("0.000", CultureInfo.InvariantCulture);
         set
         {
             var text = (value ?? "").Trim().Replace(',', '.');
@@ -218,7 +218,9 @@ public class SofcomSquadChannels : PropertyChangedBaseClass
 
         if (Table.Channels[channel - 1].Frequency == 0)
         {
-            _parent.ShowNotice("Ce canal n'a pas encore de fréquence.");
+            _parent.ShowNotice(Table.Channels[channel - 1].IsHidden
+                ? "Canal masqué : il faut le mot de passe de l'escouade."
+                : "Ce canal n'a pas encore de fréquence.");
             return false;
         }
 

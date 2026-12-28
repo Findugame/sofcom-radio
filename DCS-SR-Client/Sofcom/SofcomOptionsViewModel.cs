@@ -83,6 +83,12 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
             parent.Tree.OnTableChanged();
         });
         ResetTableCommand = new DelegateCommand(ResetTable);
+        ApplyPasswordCommand = new DelegateCommand(async () => await ApplyPasswordAsync());
+        RemovePasswordCommand = new DelegateCommand(() =>
+        {
+            SofcomTable.Instance.SetPassword(null);
+            PasswordStatus = "Mot de passe enlevé. Tout le monde voit les fréquences.";
+        });
         ReloadCode();
 
         SrsWindowCommand = new DelegateCommand(() => OpenSrsWindow?.Invoke());
@@ -270,6 +276,16 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
     {
         var table = SofcomTable.Instance;
         HasCode = table.HasCode;
+        IsTableLocked = table.IsLocked;
+        CanSetPassword = table.CanEdit;
+        CanRemovePassword = table.CanEdit && table.IsProtected;
+        CanTypePassword = table.IsLocked || table.CanEdit;
+        PasswordHelp = table.CanEdit
+            ? (table.IsProtected ? "Les fréquences sont masquées sans le mot de passe. " : "Tout le monde voit les fréquences pour l'instant. ") +
+              "Choisis un mot de passe et donne-le à l'unité. SUNRAY et GENERAL restent visibles pour tous."
+            : table.IsLocked ? "Les fréquences sont masquées. Entre le mot de passe donné par l'unité."
+            : table.IsProtected ? "Tu as le mot de passe : tu vois toutes les fréquences."
+            : "Pas de mot de passe pour l'instant.";
         TableStatus = table.Version == 0
             ? "Tu n'as pas encore reçu l'organigramme de l'unité. Il arrive tout seul quand quelqu'un qui l'a est connecté."
             : $"Tu as la version {table.Version} de l'organigramme.";
@@ -318,6 +334,79 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
         finally
         {
             _isCheckingCode = false;
+        }
+    }
+
+    // ---- squad: the password to see the frequencies ----
+
+    private bool _isCheckingPassword;
+    private string _squadPassword = "";
+
+    public ICommand ApplyPasswordCommand { get; }
+    public ICommand RemovePasswordCommand { get; }
+
+    public string SquadPassword
+    {
+        get => _squadPassword;
+        set
+        {
+            _squadPassword = value ?? "";
+            PasswordStatus = "";
+        }
+    }
+
+    public string PasswordStatus { get; private set; } = "";
+    public string PasswordHelp { get; private set; } = "";
+    public string ApplyPasswordText => CanSetPassword ? "Mettre ce mot de passe" : "Valider";
+    public bool IsTableLocked { get; private set; }
+    public bool CanSetPassword { get; private set; }
+    public bool CanRemovePassword { get; private set; }
+    public bool CanTypePassword { get; private set; }
+
+    private async Task ApplyPasswordAsync()
+    {
+        if (_isCheckingPassword) return;
+
+        var password = _squadPassword;
+        if (password.Trim().Length < SofcomTable.MinCodeLength)
+        {
+            PasswordStatus = $"Le mot de passe a au moins {SofcomTable.MinCodeLength} caractères.";
+            return;
+        }
+
+        if (CanSetPassword && _parent.Tree.IsEditing)
+        {
+            PasswordStatus = "Termine ou annule d'abord ta modification de l'organigramme.";
+            return;
+        }
+
+        _isCheckingPassword = true;
+        PasswordStatus = "Vérification…";
+
+        try
+        {
+            var key = await Task.Run(() => SofcomTable.GetReadKey(password));
+            var table = SofcomTable.Instance;
+
+            if (table.CanEdit)
+            {
+                table.SetPassword(key);
+                SquadPassword = "";
+                PasswordStatus = "C'est fait. Donne ce mot de passe à l'unité.";
+            }
+            else if (table.Unlock(key))
+            {
+                SquadPassword = "";
+                PasswordStatus = "Mot de passe accepté.";
+            }
+            else
+            {
+                PasswordStatus = "Ce n'est pas le bon mot de passe.";
+            }
+        }
+        finally
+        {
+            _isCheckingPassword = false;
         }
     }
 

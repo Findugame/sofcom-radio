@@ -17,6 +17,8 @@ namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 ///     newest version on to each other, see SofcomSquad.
 ///     The edit code gives a pair of keys. A radio keeps the public one of the first table it receives, and then
 ///     refuses every table that was not signed with the same code.
+///     With a squad password, the frequencies are encrypted, except SofcomProfiles.PublicChannels. Whoever has the edit
+///     code can always read them: the key made from the password is in the table, encrypted for the edit code.
 /// </summary>
 public class SofcomTable
 {
@@ -29,6 +31,7 @@ public class SofcomTable
     private readonly HashSet<string> _refused = new();
     private byte[] _privateKey;
     private byte[] _publicKey; // of _privateKey
+    private byte[] _readKey; // from the squad password
 
     private SofcomTable()
     {
@@ -55,7 +58,14 @@ public class SofcomTable
     public string Payload { get; private set; } = "";
 
     public bool HasCode => _privateKey != null;
-    public bool CanEdit => HasCode && Version > 0 && Read(Payload).Key.SequenceEqual(_publicKey);
+
+    /// <summary>The table has a squad password.</summary>
+    public bool IsProtected { get; private set; }
+
+    /// <summary>And this radio does not have it.</summary>
+    public bool IsLocked => Current.Channels.Any(c => c.IsHidden);
+
+    public bool CanEdit => HasCode && !IsLocked && Version > 0 && Read(Payload).Key.SequenceEqual(_publicKey);
 
     /// <summary>The table was replaced. Gives the one before.</summary>
     public event Action<SofcomProfile> Changed;
@@ -127,9 +137,68 @@ public class SofcomTable
 
         _privateKey = privateKey;
         _publicKey = publicKey;
-        if (Version == 0) Publish(Current);
-        else Save();
+        if (Version == 0)
+        {
+            Publish(Current);
+            return CodeResult.Accepted;
+        }
+
+        // the code also opens the frequencies
+        var before = Current;
+        var wasLocked = IsLocked;
+        Adopt(Read(Payload), Payload);
+        Save();
+        if (wasLocked && !IsLocked) Changed?.Invoke(before);
         return CodeResult.Accepted;
+    }
+
+    // ---- the squad password ----
+
+    /// <summary>Slow on purpose, like the edit code.</summary>
+    public static byte[] GetReadKey(string password)
+    {
+        return Rfc2898DeriveBytes.Pbkdf2(password.Trim(), Encoding.UTF8.GetBytes("SOFCOM Radio, lecture"), 400_000,
+            HashAlgorithmName.SHA256, 32);
+    }
+
+    /// <summary>Shows the frequencies on this radio.</summary>
+    /// <returns>false when it is not the right password</returns>
+    public bool Unlock(byte[] readKey)
+    {
+        if (!IsLocked) return true;
+
+        var oldKey = _readKey;
+        _readKey = readKey;
+        var signed = Read(Payload);
+        if (signed.Table.Channels.Any(c => c.IsHidden))
+        {
+            _readKey = oldKey;
+            return false;
+        }
+
+        var before = Current;
+        Adopt(signed, Payload);
+        Save();
+        Changed?.Invoke(before);
+        return true;
+    }
+
+    /// <summary>Sends the table again with another password, or without one when the key is null.</summary>
+    public void SetPassword(byte[] readKey)
+    {
+        if (!CanEdit) return;
+        IsProtected = readKey != null;
+        _readKey = readKey;
+        Publish(Current);
+    }
+
+    private void Adopt(SignedTable signed, string payload)
+    {
+        Current = signed.Table;
+        Version = signed.Version;
+        IsProtected = signed.IsProtected;
+        if (signed.ReadKey != null) _readKey = signed.ReadKey;
+        Payload = payload;
     }
 
     public void ForgetCode()
@@ -147,6 +216,8 @@ public class SofcomTable
         Draft = null;
         _privateKey = null;
         _publicKey = null;
+        _readKey = null;
+        IsProtected = false;
         _refused.Clear();
         Version = 0;
         Payload = "";
@@ -178,10 +249,7 @@ public class SofcomTable
             ToText(_publicKey));
 
         // read back, so it is exactly what the others will have
-        var signed = Read(payload);
-        Current = signed.Table;
-        Version = version;
-        Payload = payload;
+        Adopt(Read(payload), payload);
         Draft = null;
         Save();
         Changed?.Invoke(before);
@@ -201,9 +269,7 @@ public class SofcomTable
                 (Version == 0 || received.Key.SequenceEqual(Read(Payload).Key)) && received.IsSigned())
             {
                 var before = Current;
-                Current = received.Table;
-                Version = received.Version;
-                Payload = payload;
+                Adopt(received, payload);
                 Save();
                 Changed?.Invoke(before);
                 return true;
@@ -230,7 +296,9 @@ public class SofcomTable
 
     // ---- the text ----
 
-    private record SignedTable(int Version, SofcomProfile Table, byte[] Text, byte[] Signature, byte[] Key)
+    /// <param name="ReadKey">what opened the frequencies, null without a password or when they stay hidden</param>
+    private record SignedTable(int Version, SofcomProfile Table, byte[] Text, byte[] Signature, byte[] Key,
+        bool IsProtected, byte[] ReadKey)
     {
         public bool IsSigned()
         {
@@ -242,17 +310,86 @@ public class SofcomTable
         }
     }
 
-    private static string Write(SofcomProfile table, int version)
+    // First line: the version, and with a password the frequencies and the read key, both encrypted. Then one line for
+    // each channel. A radio before 0.10.0 refuses a table with a password and keeps the one it has.
+    private string Write(SofcomProfile table, int version)
     {
-        var lines = table.Channels.Take(MaxChannels).Select(c => string.Join("\t", c.Name,
-            c.Frequency.ToString("0.###", CultureInfo.InvariantCulture), c.IsFm ? "FM" : "AM",
+        var channels = table.Channels.Take(MaxChannels).ToList();
+        var first = version.ToString(CultureInfo.InvariantCulture);
+
+        if (IsProtected)
+        {
+            var secret = string.Join("\n", channels.Select(c => IsPublic(c) ? "" : WriteFrequency(c)));
+            first = string.Join("\t", first, ToText(Encrypt(_readKey, Encoding.UTF8.GetBytes(secret))),
+                ToText(Encrypt(GetWrapKey(_privateKey), _readKey)));
+        }
+
+        var lines = channels.Select(c => string.Join("\t", c.Name,
+            IsProtected && !IsPublic(c) ? HiddenMark : WriteFrequency(c), c.IsFm ? "FM" : "AM",
             (c.Parent ?? SofcomTree.Aside).ToString(CultureInfo.InvariantCulture),
             c.Rank.ToString(CultureInfo.InvariantCulture)));
-        return string.Join("\n", lines.Prepend(version.ToString(CultureInfo.InvariantCulture)));
+        return string.Join("\n", lines.Prepend(first));
+    }
+
+    private const string HiddenMark = "?";
+
+    /// <summary>By name, so a channel that gets another name or place never becomes public by accident.</summary>
+    private static bool IsPublic(SofcomChannel channel)
+    {
+        return channel.Name.Length == 0 || SofcomProfiles.PublicChannels.Any(n => IsSame(channel.Name, n));
+    }
+
+    private static string WriteFrequency(SofcomChannel channel)
+    {
+        return channel.Frequency.ToString("0.###", CultureInfo.InvariantCulture);
+    }
+
+    private static double ReadFrequency(string text)
+    {
+        var frequency = double.Parse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+        return SofcomProfiles.IsValid(frequency) ? frequency : 0;
+    }
+
+    private static byte[] GetWrapKey(byte[] privateKey)
+    {
+        return HKDF.DeriveKey(HashAlgorithmName.SHA256, privateKey, 32,
+            info: Encoding.UTF8.GetBytes("SOFCOM Radio, lecture"));
+    }
+
+    private const int NonceLength = 12;
+    private const int TagLength = 16;
+
+    private static byte[] Encrypt(byte[] key, byte[] data)
+    {
+        var nonce = RandomNumberGenerator.GetBytes(NonceLength);
+        var result = new byte[data.Length];
+        var tag = new byte[TagLength];
+        using var aes = new AesGcm(key, TagLength);
+        aes.Encrypt(nonce, data, result, tag);
+        return nonce.Concat(tag).Concat(result).ToArray();
+    }
+
+    /// <returns>null with another key</returns>
+    private static byte[] Decrypt(byte[] key, byte[] data)
+    {
+        if (key == null || data.Length < NonceLength + TagLength) return null;
+
+        try
+        {
+            var result = new byte[data.Length - NonceLength - TagLength];
+            using var aes = new AesGcm(key, TagLength);
+            aes.Decrypt(data[..NonceLength], data[(NonceLength + TagLength)..],
+                data[NonceLength..(NonceLength + TagLength)], result);
+            return result;
+        }
+        catch (AuthenticationTagMismatchException)
+        {
+            return null;
+        }
     }
 
     /// <exception cref="FormatException">not a table</exception>
-    private static SignedTable Read(string payload)
+    private SignedTable Read(string payload)
     {
         var parts = payload.Split('.');
         if (parts.Length != 3) throw new FormatException("Not a squad table");
@@ -263,20 +400,41 @@ public class SofcomTable
         var lines = Encoding.UTF8.GetString(text).Split('\n');
 
         if (key.Length != 64 || lines.Length < 2 || lines.Length > MaxChannels + 1 ||
-            !int.TryParse(lines[0], NumberStyles.None, CultureInfo.InvariantCulture, out var version) || version < 1)
+            !int.TryParse(lines[0].Split('\t')[0], NumberStyles.None, CultureInfo.InvariantCulture, out var version) ||
+            version < 1)
             throw new FormatException("Not a squad table");
 
-        var table = new SofcomProfile { Name = "Escouade", IsTable = true };
-        foreach (var line in lines.Skip(1))
+        var first = lines[0].Split('\t');
+        var isProtected = first.Length == 3;
+        if (!isProtected && first.Length != 1) throw new FormatException("Not a squad table");
+
+        // the password, or the key kept in the table for the edit code
+        byte[] readKey = null;
+        string[] frequencies = null;
+        if (isProtected)
         {
-            var fields = line.Split('\t');
+            var secret = FromText(first[1]);
+            var fromCode = _privateKey == null ? null : Decrypt(GetWrapKey(_privateKey), FromText(first[2]));
+            readKey = new[] { fromCode, _readKey }.FirstOrDefault(k => k is { Length: 32 } && Decrypt(k, secret) != null);
+            if (readKey != null)
+            {
+                frequencies = Encoding.UTF8.GetString(Decrypt(readKey, secret)).Split('\n');
+                if (frequencies.Length != lines.Length - 1) throw new FormatException("Not a squad table");
+            }
+        }
+
+        var table = new SofcomProfile { Name = "Escouade", IsTable = true };
+        for (var i = 0; i < lines.Length - 1; i++)
+        {
+            var fields = lines[i + 1].Split('\t');
             if (fields.Length != 5) throw new FormatException("Not a squad table");
 
-            var frequency = double.Parse(fields[1], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+            var isHidden = isProtected && fields[1] == HiddenMark;
             table.Channels.Add(new SofcomChannel
             {
                 Name = CleanName(fields[0]),
-                Frequency = SofcomProfiles.IsValid(frequency) ? frequency : 0,
+                Frequency = !isHidden ? ReadFrequency(fields[1]) : frequencies == null ? 0 : ReadFrequency(frequencies[i]),
+                IsHidden = isHidden && frequencies == null,
                 Modulation = fields[2] == "FM" ? "FM" : "AM",
                 Parent = int.Parse(fields[3], CultureInfo.InvariantCulture),
                 Rank = int.Parse(fields[4], CultureInfo.InvariantCulture)
@@ -284,7 +442,7 @@ public class SofcomTable
         }
 
         while (table.Channels.Count < MaxChannels) table.Channels.Add(new SofcomChannel { Parent = SofcomTree.Aside });
-        return new SignedTable(version, table, text, signature, key);
+        return new SignedTable(version, table, text, signature, key, isProtected, readKey);
     }
 
     /// <summary>Without the characters that separate things in what the radios send.</summary>
@@ -344,23 +502,39 @@ public class SofcomTable
             if (!File.Exists(FilePath)) return;
             var saved = JsonSerializer.Deserialize<SavedTable>(File.ReadAllText(FilePath));
 
-            if (!string.IsNullOrEmpty(saved?.Payload))
+            // the keys first, they open the frequencies. Without them the table is still good
+            try
             {
-                var signed = Read(saved.Payload);
-                Current = signed.Table;
-                Version = signed.Version;
-                Payload = saved.Payload;
+                _readKey = Unprotect(saved?.Password);
+                _privateKey = Unprotect(saved?.Code);
+                if (_privateKey != null) _publicKey = GetPublicKey(_privateKey);
+            }
+            catch (Exception ex) when (ex is CryptographicException or FormatException)
+            {
+                Logger.Error(ex, "Unable to read the keys of the squad table");
+                _privateKey = null;
             }
 
-            if (string.IsNullOrEmpty(saved?.Code)) return;
-            _privateKey = ProtectedData.Unprotect(Convert.FromBase64String(saved.Code), null,
-                DataProtectionScope.CurrentUser);
-            _publicKey = GetPublicKey(_privateKey);
+            if (!string.IsNullOrEmpty(saved?.Payload)) Adopt(Read(saved.Payload), saved.Payload);
         }
         catch (Exception ex)
         {
             Logger.Error(ex, "Unable to read the squad table");
         }
+    }
+
+    private static string Protect(byte[] key)
+    {
+        return key == null
+            ? ""
+            : Convert.ToBase64String(ProtectedData.Protect(key, null, DataProtectionScope.CurrentUser));
+    }
+
+    private static byte[] Unprotect(string text)
+    {
+        return string.IsNullOrEmpty(text)
+            ? null
+            : ProtectedData.Unprotect(Convert.FromBase64String(text), null, DataProtectionScope.CurrentUser);
     }
 
     private void Save()
@@ -371,9 +545,8 @@ public class SofcomTable
             File.WriteAllText(FilePath, JsonSerializer.Serialize(new SavedTable
             {
                 Payload = Payload,
-                Code = _privateKey == null
-                    ? ""
-                    : Convert.ToBase64String(ProtectedData.Protect(_privateKey, null, DataProtectionScope.CurrentUser))
+                Code = Protect(_privateKey),
+                Password = Protect(_readKey)
             }));
         }
         catch (Exception ex)
@@ -388,5 +561,8 @@ public class SofcomTable
 
         /// <summary>The private key, encrypted by Windows for this user.</summary>
         public string Code { get; set; }
+
+        /// <summary>The key made from the squad password, encrypted the same way.</summary>
+        public string Password { get; set; }
     }
 }

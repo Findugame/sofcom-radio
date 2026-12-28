@@ -228,7 +228,30 @@
                             HorizontalAlignment="Left"
                             TextElement.Foreground="{StaticResource SfText}">
 
-                    <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Code de modification" />
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,0,0,14" Text="Mot de passe de l'escouade" />
+                    <TextBlock Margin="0,0,0,14" Text="{Binding Options.PasswordHelp}" TextWrapping="Wrap" />
+                    <DockPanel Visibility="{Binding Options.CanTypePassword, Converter={StaticResource SfVisible}}">
+                        <Button Margin="8,0,0,0"
+                                Command="{Binding Options.ApplyPasswordCommand}"
+                                Content="{Binding Options.ApplyPasswordText, Mode=OneWay}"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource SfButton}" />
+                        <TextBox AutomationProperties.Name="Mot de passe de l'escouade"
+                                 MaxLength="60"
+                                 Style="{StaticResource SfTextBox}"
+                                 Text="{Binding Options.SquadPassword, UpdateSourceTrigger=PropertyChanged}" />
+                    </DockPanel>
+                    <Button Margin="0,10,0,0"
+                            HorizontalAlignment="Left"
+                            Command="{Binding Options.RemovePasswordCommand}"
+                            Content="Enlever le mot de passe"
+                            Style="{StaticResource SfButton}"
+                            Visibility="{Binding Options.CanRemovePassword, Converter={StaticResource SfVisible}}" />
+                    <TextBlock Margin="0,12,0,0"
+                               Foreground="{StaticResource SfSand}"
+                               Text="{Binding Options.PasswordStatus}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource Heading}" Margin="0,24,0,14" Text="Code de modification" />
                     <TextBlock Margin="0,0,0,14"
                                Text="Avec le code, tu peux modifier l'organigramme de l'escouade. Tes changements arrivent chez tout le monde."
                                TextWrapping="Wrap" />

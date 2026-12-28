@@ -32,6 +32,9 @@ public class SofcomChannel
 
     [JsonPropertyName("rang")] public int Rank { get; set; }
 
+    /// <summary>In the squad table: there is a frequency, but this radio does not have the password. See SofcomTable.</summary>
+    [JsonIgnore] public bool IsHidden { get; set; }
+
     [JsonIgnore] public bool IsFm => string.Equals(Modulation, "FM", StringComparison.OrdinalIgnoreCase);
 }
 
@@ -59,7 +62,7 @@ public class SofcomProfile
             Channels = Channels.Select(c => new SofcomChannel
                 {
                     Name = c.Name, Frequency = c.Frequency, Modulation = c.Modulation, Parent = c.Parent,
-                    Rank = c.Rank
+                    Rank = c.Rank, IsHidden = c.IsHidden
                 }).ToList()
         };
     }
@@ -128,7 +131,13 @@ public class SofcomProfiles
         }
 
         var isFirstTime = Profiles.Count == 0;
-        if (isFirstTime) Profiles.Add(SofcomImport.FindProfile() ?? CreateExample());
+        if (isFirstTime)
+        {
+            // the channels of SRS stay one click away, they are not the ones a new player starts with
+            var fromSrs = SofcomImport.FindProfile();
+            Profiles.Add(CreateStart(fromSrs));
+            if (fromSrs != null) Profiles.Add(fromSrs);
+        }
 
         Current = Profiles.FirstOrDefault(p => p.Name == currentName) ?? Profiles[0];
         SofcomTree.Guess(Current);
@@ -153,6 +162,12 @@ public class SofcomProfiles
             Logger.Error(ex, "Unable to save the SOFCOM profiles");
         }
     }
+
+    /// <summary>The profile of a new player.</summary>
+    public const string StartProfileName = "Base";
+
+    /// <summary>The channels everyone may have. The other ones of the squad table can be behind a password.</summary>
+    public static readonly string[] PublicChannels = { "SUNRAY", "GENERAL" };
 
     public const string ServerProfileName = "Profil du serveur";
 
@@ -185,6 +200,39 @@ public class SofcomProfiles
         for (var i = 1; i <= SofcomTalk.ChannelCount; i++) PushToSrs(i);
         Save();
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    ///     The code is public, so the start profile has no frequency in it: they come with the squad table.
+    ///     A frequency the player typed himself is kept.
+    /// </summary>
+    public void FollowTable(SofcomProfile before, SofcomProfile table)
+    {
+        var start = Profiles.FirstOrDefault(p => p.Name == StartProfileName && !p.Locked);
+        if (start == null) return;
+
+        var hasChanged = false;
+        foreach (var name in PublicChannels)
+        {
+            var mine = Find(start, name);
+            var theirs = Find(table, name);
+            if (mine == null || theirs == null || theirs.Frequency == 0) continue;
+            if (mine.Frequency != 0 && mine.Frequency != Find(before, name)?.Frequency) continue;
+            if (mine.Frequency == theirs.Frequency && mine.IsFm == theirs.IsFm) continue;
+
+            mine.Frequency = theirs.Frequency;
+            mine.Modulation = theirs.Modulation;
+            hasChanged = true;
+        }
+
+        if (!hasChanged) return;
+        if (Current == start) Apply(start);
+        else Save();
+    }
+
+    private static SofcomChannel Find(SofcomProfile profile, string name)
+    {
+        return profile?.Channels.FirstOrDefault(c => c.Name.Trim().Equals(name, StringComparison.OrdinalIgnoreCase));
     }
 
     public void SetFrequency(int channel, double frequency)
@@ -437,26 +485,21 @@ public class SofcomProfiles
         state.LastSent = 0;
     }
 
-    /// <summary>Placeholder channels, until the unit gives its own list.</summary>
-    private static SofcomProfile CreateExample()
+    /// <summary>SUNRAY and GENERAL, and eight free channels.</summary>
+    private static SofcomProfile CreateStart(SofcomProfile fromSrs)
     {
-        return new SofcomProfile
+        var start = new SofcomProfile
         {
-            Name = "Exemple",
-            Channels = new List<SofcomChannel>
+            Name = StartProfileName,
+            Channels = PublicChannels.Select(name => new SofcomChannel
             {
-                new() { Name = "RED", Frequency = 251 },
-                new() { Name = "BLUE", Frequency = 252.5 },
-                new() { Name = "Command", Frequency = 260 },
-                new() { Name = "Pilotes", Frequency = 271.25 },
-                new() { Name = "Médic", Frequency = 275 },
-                new() { Name = "Logistique", Frequency = 280 },
-                new() { Name = "QRF", Frequency = 285.5 },
-                new() { Name = "Orga", Frequency = 290 },
-                new() { Name = "Garde", Frequency = 243 },
-                new() { Name = "Libre", Frequency = 305 }
-            }
+                Name = name,
+                Frequency = Find(fromSrs, name)?.Frequency ?? 0,
+                Modulation = Find(fromSrs, name)?.Modulation ?? "AM"
+            }).ToList()
         };
+        Normalise(start);
+        return start;
     }
 
     private class SavedProfiles
