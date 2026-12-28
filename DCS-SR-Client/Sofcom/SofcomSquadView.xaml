@@ -211,16 +211,26 @@
                                Foreground="{StaticResource SfSand}"
                                Text="{Binding Squad.MyLeadsText}"
                                Visibility="{Binding Squad.IsLeading, Mode=OneWay, Converter={StaticResource SfVisible}}" />
-                    <TextBlock Margin="0,4,0,0" Text="{Binding Squad.MyChannelsText}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,4,0,0" Text="{Binding Squad.MyChannelsText}" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <!--  leaves its room to the password  -->
+                                    <DataTrigger Binding="{Binding Options.IsTableLocked}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <Button Margin="0,12,0,0"
                             HorizontalAlignment="Left"
                             Command="{Binding Squad.LeaveCommand}"
                             Content="Quitter ma place"
                             Style="{StaticResource SfButton}"
                             Visibility="{Binding Squad.HasPlace, Converter={StaticResource SfVisible}}" />
-                    <StackPanel Margin="0,20,0,0" Visibility="{Binding Options.IsTableLocked, Converter={StaticResource SfVisible}}">
-                        <TextBlock FontFamily="{StaticResource SfFontBold}" Text="Fréquences masquées" />
-                        <TextBlock Foreground="{StaticResource SfDim}" Text="Entre le mot de passe de l'escouade." TextWrapping="Wrap" />
+                    <StackPanel Margin="0,14,0,0" Visibility="{Binding Options.IsTableLocked, Converter={StaticResource SfVisible}}">
+                        <TextBlock Text="Mot de passe de l'escouade" />
                         <DockPanel Margin="0,8,0,0">
                             <Button Margin="8,0,0,0"
                                     Command="{Binding Options.ApplyPasswordCommand}"

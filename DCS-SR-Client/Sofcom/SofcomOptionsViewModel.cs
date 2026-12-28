@@ -276,6 +276,7 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
     {
         var table = SofcomTable.Instance;
         HasCode = table.HasCode;
+        if (IsTableLocked != table.IsLocked) SquadPassword = ""; // what was typed for the table before
         IsTableLocked = table.IsLocked;
         CanSetPassword = table.CanEdit;
         CanRemovePassword = table.CanEdit && table.IsProtected;
