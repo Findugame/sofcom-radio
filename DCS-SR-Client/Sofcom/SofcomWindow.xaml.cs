@@ -174,6 +174,11 @@ public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessa
         Close();
     }
 
+    private void Voices_Click(object sender, RoutedEventArgs e)
+    {
+        VoicesMenu.IsOpen = true;
+    }
+
     private void Profile_Click(object sender, RoutedEventArgs e)
     {
         ProfileMenu.IsOpen = true;

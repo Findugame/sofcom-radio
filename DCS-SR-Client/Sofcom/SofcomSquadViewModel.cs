@@ -138,7 +138,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
         if (_tick++ % 3 == 0)
         {
             var me = _parent.Srs.ClientState.ShortGUID;
-            var others = GetOthers(me);
+            var others = GetOthers();
             var notes = others.Select(o => (o.Guid, Note: SofcomSquad.Read(o.Unit))).Where(o => o.Note != null).ToList();
             foreach (var table in notes.Select(o => o.Note.Table).Where(t => t != null)) SofcomTable.Instance.Receive(table);
             Squad.ShareTable(me, notes);
@@ -155,8 +155,10 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
             person.IsTalking = person.IsMe ? isMicOpen : talking.Contains(person.Member.Name);
     }
 
-    private List<(string Guid, string Name, string Unit)> GetOthers(string me)
+    public List<(string Guid, string Name, string Unit)> GetOthers()
     {
+        var me = _parent.Srs.ClientState.ShortGUID;
+
         // only the players who gave the same password
         var side = _parent.Srs.ClientState.PlayerCoaltionLocationMetadata.side;
         return _parent.Srs.Clients.Clients.Values

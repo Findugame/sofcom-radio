@@ -133,12 +133,6 @@ public class SofcomOptionsViewModel : PropertyChangedBaseClass
         set => _global.SetClientSetting(GlobalSettingsKeys.IncomingAudioDenoise, value);
     }
 
-    public bool LevelOthers
-    {
-        get => _global.GetClientSettingBool(GlobalSettingsKeys.IncomingAudioAGC);
-        set => _global.SetClientSetting(GlobalSettingsKeys.IncomingAudioAGC, value);
-    }
-
     // ---- keys ----
 
     public bool KeysChoose

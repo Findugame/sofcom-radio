@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -75,6 +76,10 @@ public class SofcomSettings
     public int SquadTalksOn { get; set; }
     public bool ShowSquadChart { get; set; }
 
+    // the equaliser, by player name
+    public bool HasEqualiser { get; set; }
+    public Dictionary<string, SofcomVoice> Voices { get; set; } = new();
+
     // the group, to come back to it after a crash in the middle of an operation
     public string Place { get; set; } = "";
     public string Leads { get; set; } = "";
@@ -101,6 +106,7 @@ public class SofcomSettings
             settings.Save();
         }
 
+        settings.Voices ??= new Dictionary<string, SofcomVoice>();
         settings.Servers ??= new ObservableCollection<SofcomServer>();
         if (settings.Servers.All(s => string.IsNullOrWhiteSpace(s.Address)))
         {

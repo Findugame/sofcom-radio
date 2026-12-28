@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
+using Ciribob.DCS.SimpleRadio.Standalone.Common.Audio.Dsp;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Audio.Models;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Models.Player;
+using Ciribob.DCS.SimpleRadio.Standalone.Common.Network.Singletons;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Settings;
 using NAudio.Wave;
 using System.Buffers;
@@ -31,6 +33,9 @@ public class ClientAudioProvider : AudioProvider
 
     private readonly SpeexPreprocessorProvider preprocessProvider = new SpeexPreprocessorProvider();
 
+    private readonly VoiceLeveler leveler = new();
+    private bool levelerEnabled;
+
     private double lastLoaded;
 
     //   private readonly WaveFileWriter waveWriter;
@@ -55,7 +60,7 @@ public class ClientAudioProvider : AudioProvider
 
     public override int AddClientAudioSamples(ClientAudio audio)
     {
-        ReLoadSettings();
+        ReLoadSettings(audio.OriginalClientGuid);
         //sort out volume
         //            var timer = new Stopwatch();
         //            timer.Start();
@@ -120,7 +125,7 @@ public class ClientAudioProvider : AudioProvider
     }
 
     //high throughput - cache these settings for 3 seconds
-    private void ReLoadSettings()
+    private void ReLoadSettings(string clientGuid)
     {
         var now = DateTime.Now.Ticks;
         if (now - lastLoaded > 30000000)
@@ -137,6 +142,18 @@ public class ClientAudioProvider : AudioProvider
             var globalStore = GlobalSettingsStore.Instance;
 
             var agc = globalStore.GetClientSettingBool(GlobalSettingsKeys.IncomingAudioAGC);
+
+            if (VoiceLevels.IsEnabled)
+            {
+                // the leveler takes the place of the Speex gain, which needs about two seconds for a quiet voice
+                levelerEnabled = agc;
+                agc = false;
+
+                if (clientGuid != null && ConnectedClientsSingleton.Instance.Clients.TryGetValue(clientGuid, out var sender)
+                                       && !string.IsNullOrWhiteSpace(sender?.Name))
+                    leveler.SetVoice(VoiceLevels.Get(sender.Name));
+            }
+
             var agcTarget = globalStore.GetClientSetting(GlobalSettingsKeys.IncomingAudioAGCTarget).IntValue;
             var agcDecrement = globalStore.GetClientSetting(GlobalSettingsKeys.IncomingAudioAGCDecrement).IntValue;
             var agcMaxGain = globalStore.GetClientSetting(GlobalSettingsKeys.IncomingAudioAGCLevelMax).IntValue;
@@ -326,6 +343,8 @@ public class ClientAudioProvider : AudioProvider
             return null;
 
         preprocessProvider.Read(transmission.PCMMonoAudio, 0, transmission.PCMAudioLength);
+        if (levelerEnabled) leveler.Level(radioId, transmission.PCMMonoAudio.AsSpan(0, transmission.PCMAudioLength));
+
         var segment = new TransmissionSegment(transmission);
 
         var segmentAudio = segment.Audio.AsSpan();
@@ -342,6 +361,7 @@ public class ClientAudioProvider : AudioProvider
         }
 
         pipeline.Process(transmission, segmentAudio);
+        leveler.Trim(radioId, segmentAudio);
 
         JitterBufferProviderInterface[radioId].Dispose(ref transmission);
         return segment;

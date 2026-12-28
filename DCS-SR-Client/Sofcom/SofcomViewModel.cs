@@ -53,6 +53,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
 
         Live = new SofcomSquadChannels(this);
         Options = new SofcomOptionsViewModel(this);
+        Voices = new SofcomVoices(this);
         Tree = new SofcomTreeViewModel(this);
         Squad = new SofcomSquadViewModel(this);
         SquadModeCommand = new DelegateCommand(() => SetSquadMode(true));
@@ -96,6 +97,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     public SofcomSquadChannels Live { get; }
 
     public SofcomOptionsViewModel Options { get; }
+    public SofcomVoices Voices { get; }
     public SofcomTreeViewModel Tree { get; }
     public SofcomSquadViewModel Squad { get; }
     public SofcomUpdate Update { get; } = new();
@@ -279,6 +281,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
     private void SaveSettings()
     {
         Settings.SelectedServer = Math.Max(0, Settings.Servers.IndexOf(SelectedServer));
+        Voices.Remember();
         Settings.Save();
     }
 
@@ -422,6 +425,7 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         if (_stage is Stage.Idle or Stage.Leaving) return;
 
         SetStage(Stage.Leaving);
+        SaveSoon();
         SofcomTalk.Release();
         SofcomSquad.Instance.Leave();
         SetSquadMode(false);
@@ -509,7 +513,11 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
             // the other mode has no radio right now, it must not touch the volumes
             foreach (var channel in IsSquadMode ? Live.Channels : Channels) channel.Refresh();
             Tree.Refresh();
-            if (IsOnline) Squad.Refresh();
+            if (IsOnline)
+            {
+                Squad.Refresh();
+                Voices.Refresh();
+            }
 
             RememberTalk();
 

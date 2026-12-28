@@ -7,7 +7,7 @@ namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 public static class SofcomInfo
 {
     // Read by publish-sofcom.ps1 to name the installer: change it for every version given to the unit
-    public const string Version = "0.8.3";
+    public const string Version = "0.9.0";
 
     public static string UninstallerPath { get; } =
         Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "unins000.exe");

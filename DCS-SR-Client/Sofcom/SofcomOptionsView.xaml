@@ -145,7 +145,7 @@
                             Minimum="0"
                             Style="{StaticResource SfSlider}"
                             Value="{Binding Options.SpeakerVolume}" />
-                    <CheckBox Style="{StaticResource Option}" Content="Mettre toutes les voix au même niveau" IsChecked="{Binding Options.LevelOthers}" />
+                    <CheckBox Style="{StaticResource Option}" Content="Égaliseur : toutes les voix au même volume" IsChecked="{Binding Voices.IsOn}" />
                     <CheckBox Style="{StaticResource Option}" Content="Enlever le bruit des autres micros" IsChecked="{Binding Options.CleanOthers}" />
                     <TextBlock Margin="0,16,0,0"
                                Foreground="{StaticResource SfDim}"
