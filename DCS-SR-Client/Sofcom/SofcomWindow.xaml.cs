@@ -202,6 +202,14 @@ public partial class SofcomWindow : Window, IHandle<ToogleAwacsRadioOverlayMessa
     }
 
     // Enter confirms a frequency or a name, Escape gives the old one back
+    private void Frequency_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (sender is not TextBox { IsVisible: true, DataContext: SofcomChannelViewModel { WantsFocus: true } channel } box)
+            return;
+        channel.WantsFocus = false;
+        Dispatcher.InvokeAsync(() => box.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+    }
+
     private void Field_KeyDown(object sender, KeyEventArgs e)
     {
         ConfirmField(sender, e);

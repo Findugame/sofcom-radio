@@ -27,6 +27,8 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
         ToggleTalkCommand = new DelegateCommand(ToggleTalk);
         ToggleMuteCommand = new DelegateCommand(ToggleMute);
         KeyCommand = new DelegateCommand(CaptureKey);
+        AddCommand = new DelegateCommand(Add);
+        RemoveCommand = new DelegateCommand(Remove);
         ReloadKey();
     }
 
@@ -40,6 +42,55 @@ public class SofcomChannelViewModel : PropertyChangedBaseClass
     public ICommand ToggleTalkCommand { get; }
     public ICommand ToggleMuteCommand { get; }
     public ICommand KeyCommand { get; }
+
+    public ICommand AddCommand { get; }
+    public ICommand RemoveCommand { get; }
+
+    // ---- the console only shows the channels in use, and a button in the first free place ----
+
+    private bool _isOpen; // stays there while it is being filled in, or emptied
+
+    /// <summary>The player just opened this place: the cursor goes to the frequency.</summary>
+    public bool WantsFocus { get; set; }
+
+    public bool IsShown { get; private set; }
+    public bool IsAddButton { get; private set; }
+    public bool IsInConsole => IsShown || IsAddButton;
+    public bool CanRemove { get; private set; }
+
+    public void ClosePlace()
+    {
+        _isOpen = false;
+    }
+
+    /// <param name="canAdd">the button is not in a place before this one, and the profile is not locked</param>
+    /// <returns>true when this place has the button</returns>
+    public bool PlaceInConsole(bool isLocked, bool canAdd)
+    {
+        var hasContent = Channel.Frequency != 0 || !string.IsNullOrEmpty(Channel.Name);
+        if (hasContent) _isOpen = true;
+        IsShown = hasContent || (_isOpen && !isLocked);
+        IsAddButton = !IsShown && canAdd;
+        CanRemove = !isLocked;
+        return IsAddButton;
+    }
+
+    private void Add()
+    {
+        _isOpen = true;
+        WantsFocus = true;
+        _parent.PlaceChannels();
+    }
+
+    private void Remove()
+    {
+        if (!CanRemove) return;
+        SofcomProfiles.Instance.SetFrequency(Number, 0);
+        SofcomProfiles.Instance.SetName(Number, "");
+        _isOpen = false;
+        ReloadProfile();
+        _parent.PlaceChannels();
+    }
 
     public bool IsUsed { get; private set; }
     public bool IsSelected { get; private set; }

@@ -51,6 +51,8 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         Channels = Enumerable.Range(1, SofcomTalk.ChannelCount)
             .Select(i => new SofcomChannelViewModel(i, this)).ToList();
 
+        PlaceChannels();
+
         Live = new SofcomSquadChannels(this);
         Options = new SofcomOptionsViewModel(this);
         Voices = new SofcomVoices(this);
@@ -633,7 +635,23 @@ public class SofcomViewModel : PropertyChangedBaseClass, IHandle<EAMDisconnectMe
         NotifyPropertyChanged(nameof(IsLocked));
         NotifyPropertyChanged(nameof(IsUnlocked));
         foreach (var channel in Channels) channel.ReloadProfile();
+        PlaceChannels();
         SofcomTable.Instance.OnProfileChanged();
+    }
+
+    private SofcomProfile _placed;
+
+    /// <summary>Hides the free places of the console, but the first one has the button to add a frequency.</summary>
+    public void PlaceChannels()
+    {
+        var profile = SofcomProfiles.Instance.Current;
+        if (_placed != profile)
+            foreach (var channel in Channels) channel.ClosePlace();
+        _placed = profile;
+
+        var canAdd = !profile.Locked;
+        foreach (var channel in Channels)
+            if (channel.PlaceInConsole(profile.Locked, canAdd)) canAdd = false;
     }
 
     private void ToggleLock()

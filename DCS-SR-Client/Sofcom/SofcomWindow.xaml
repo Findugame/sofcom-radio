@@ -629,9 +629,36 @@
                             <UniformGrid Columns="10" Rows="1" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="Visibility" Value="{Binding IsInConsole, Mode=OneWay, Converter={StaticResource SfVisible}}" />
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Margin="3,0"
+                            <Grid>
+                            <Button Margin="3,0"
+                                    Padding="4,0"
+                                    Background="Transparent"
+                                    Command="{Binding AddCommand}"
+                                    Style="{StaticResource SfButton}"
+                                    Visibility="{Binding IsAddButton, Mode=OneWay, Converter={StaticResource SfVisible}}">
+                                <StackPanel>
+                                    <TextBlock HorizontalAlignment="Center"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="22"
+                                               Foreground="{StaticResource SfSand}"
+                                               Text="&#xE710;" />
+                                    <TextBlock Margin="0,10,0,0"
+                                               FontSize="14"
+                                               Text="Ajouter une fréquence"
+                                               TextAlignment="Center"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Button>
+                            <Border x:Name="Column"
+                                    Margin="3,0"
+                                    Visibility="{Binding IsShown, Mode=OneWay, Converter={StaticResource SfVisible}}"
                                     Padding="6,8,6,6"
                                     Background="{StaticResource SfPanel}"
                                     BorderThickness="2"
@@ -668,6 +695,7 @@
                                              Padding="0"
                                              HorizontalContentAlignment="Center"
                                              AutomationProperties.Name="Fréquence"
+                                             IsVisibleChanged="Frequency_IsVisibleChanged"
                                              DockPanel.Dock="Top"
                                              FontSize="17"
                                              IsReadOnly="{Binding DataContext.IsLocked, Mode=OneWay, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -695,15 +723,26 @@
                                                      Style="{StaticResource SfSegment}"
                                                      ToolTip="Oreille droite" />
                                     </UniformGrid>
-                                    <TextBlock Height="22"
-                                               Margin="0,4,0,4"
-                                               DockPanel.Dock="Top"
-                                               FontFamily="{StaticResource SfFontBold}"
-                                               FontSize="13"
-                                               Foreground="{StaticResource SfSand}"
-                                               Text="{Binding Talker, Mode=OneWay}"
-                                               TextAlignment="Center"
-                                               TextTrimming="CharacterEllipsis" />
+                                    <Grid Height="22"
+                                          Margin="0,4,0,4"
+                                          DockPanel.Dock="Top">
+                                        <TextBlock VerticalAlignment="Center"
+                                                   FontFamily="{StaticResource SfFontBold}"
+                                                   FontSize="13"
+                                                   Foreground="{StaticResource SfSand}"
+                                                   Text="{Binding Talker, Mode=OneWay}"
+                                                   TextAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <Button x:Name="Remove"
+                                                MinHeight="22"
+                                                Padding="0"
+                                                Command="{Binding RemoveCommand}"
+                                                Content="Enlever"
+                                                FontSize="12"
+                                                Style="{StaticResource SfButton}"
+                                                ToolTip="Enlever ce canal de ton profil"
+                                                Visibility="Collapsed" />
+                                    </Grid>
                                     <Button MinHeight="62"
                                             Margin="0,6,0,0"
                                             Command="{Binding ToggleTalkCommand}"
@@ -747,6 +786,18 @@
                                             Value="{Binding Volume}" />
                                 </DockPanel>
                             </Border>
+                            </Grid>
+                            <DataTemplate.Triggers>
+                                <Trigger SourceName="Column" Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Remove" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                                <DataTrigger Binding="{Binding IsReceiving}" Value="True">
+                                    <Setter TargetName="Remove" Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding CanRemove}" Value="False">
+                                    <Setter TargetName="Remove" Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
