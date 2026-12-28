@@ -91,7 +91,7 @@ public static class SofcomImport
                 var file = Path.Combine(SrsClientFolder.Value, name);
                 if (!File.Exists(file)) continue;
 
-                var profile = SofcomProfiles.Parse(File.ReadAllText(file), "SOFCOM");
+                var profile = SofcomProfiles.Parse(File.ReadAllText(file), "Mes canaux SRS");
                 var original = SofcomProfiles.Parse(
                     File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, RadiosFile)), "SRS");
 
