@@ -174,6 +174,14 @@ public static class SofcomCapture
         var osprey = await Faux.New("Osprey", Z + "0;;;1;" + idCache + ";T=" + cache); await Task.Delay(1800);
         _log.WriteLine(Prof()); Dit("SUNRAY et GENERAL remplis tout seuls", P.Current.Name == "Base" && P.Current.Channels[0].Frequency == 250 && P.Current.Channels[1].Frequency == 262); await Shot(w, "0-base");
         var live = Singletons.ClientStateSingleton.Instance.DcsPlayerRadioInfo; string Radios() => string.Join(" ", live.radios.Skip(1).Where(r => r.modulation != Common.Models.Player.Modulation.DISABLED).Select(r => r.name + "=" + r.freq / 1e6)); Dit("radios " + Radios(), Radios() == "SUNRAY=250 GENERAL=262");
+        string Vus() => string.Join(" ", vm.Channels.Where(c => c.IsInConsole).Select(c => c.IsAddButton ? "[+]" : c.ShortName));
+        Dit("console: " + Vus(), Vus() == "SUNRAY GENERAL [+]"); w.Topmost = true; w.Activate(); await Task.Delay(400);
+        FrameworkElement Plus() => Cherche<System.Windows.Controls.Button>(w, q => q.IsVisible && q.Command != null && q.Command == (q.DataContext as SofcomChannelViewModel)?.AddCommand);
+        await Clic(Plus()); await Task.Delay(300); var foc = System.Windows.Input.Keyboard.FocusedElement as System.Windows.Controls.TextBox; Dit("clic sur le bouton: " + Vus() + ", curseur dans " + (foc == null ? "rien" : System.Windows.Automation.AutomationProperties.GetName(foc)), Vus() == "SUNRAY GENERAL Canal 3 [+]" && foc != null && foc.DataContext == vm.Channels[2]);
+        vm.Channels[2].Frequency = "270.5"; vm.Channels[2].Name = "ESSAI"; await Task.Delay(500); Dit("canal ajoute " + Radios(), Radios().EndsWith("ESSAI=270.5")); await Shot(w, "0-ajouter");
+        await Va(Cherche<System.Windows.Controls.TextBox>(w, q => q.IsVisible && q.DataContext == vm.Channels[2])); await Task.Delay(300); await Shot(w, "0-enlever"); await Clic(Cherche<System.Windows.Controls.Button>(w, q => (q.Content as string) == "Enlever" && q.DataContext == vm.Channels[2])); Dit("clic sur Enlever: " + Vus() + " " + Radios(), Vus() == "SUNRAY GENERAL [+]" && Radios() == "SUNRAY=250 GENERAL=262");
+        P.SetLocked(true); await Task.Delay(300); Dit("profil verrouille: " + Vus(), Vus() == "SUNRAY GENERAL" && !vm.Channels[0].CanRemove); P.SetLocked(false); await Task.Delay(300); w.Topmost = false; SetCursorPos(5, 5);
+        var dix = P.Current; P.Apply(P.Profiles.First(p => p.Name == "Mes canaux SRS")); await Task.Delay(300); _log.WriteLine("profil SRS: " + Vus()); P.Apply(dix); await Task.Delay(300); Dit("retour sur Base: " + Vus(), Vus() == "SUNRAY GENERAL [+]");
         vm.SquadModeCommand.Execute(null); vm.ShowList = true; await Task.Delay(800); sq.Place(sq.Unplaced.First(p => p.IsMe).Member, "RED 1"); await Task.Delay(800);
         Dit("RED 1 masque, rien ecoute dessus: " + C("RED 1").Frequency + " " + V.CountText + " radios " + Radios(), C("RED 1").Frequency == "Masqué" && V.OnMask == 0); await Shot(w, "0-masque");
         C("RED").ToggleMuteCommand.Execute(null); _log.WriteLine("avis " + vm.Notice); Dit("impossible d'allumer RED", V.OnMask == 0); C("SUNRAY").ToggleMuteCommand.Execute(null); Dit("SUNRAY s'allume", V.CountText == "1/10");
@@ -221,6 +229,7 @@ public static class SofcomCapture
             await Depart(w, vm);
             P.Import(System.IO.Path.Combine(_dir, "essai-canaux.json"));
             Vue(); _log.WriteLine("arbre " + vm.ShowTree);
+            _log.WriteLine((vm.Channels.All(c => c.IsShown) ? "OK   " : "RATE ") + "profil SOFCOM: les dix canaux affiches");
             vm.SelectedServer.Address = "127.0.0.1:5002"; vm.SelectedServer.Password = "mauvais";
             async Task Go(string t) { vm.ConnectCommand.Execute(null); for (var i = 0; i < 160 && !vm.IsOnline && (vm.IsBusy || i < 5); i++) await Task.Delay(200); await Task.Delay(700); _log.WriteLine($"{t}: en ligne {vm.IsOnline} erreur '{vm.Error}' {vm.OnlineText}"); }
             async Task Out() { vm.DisconnectCommand.Execute(null); await Task.Delay(2500); _log.WriteLine("quitte: en ligne " + vm.IsOnline + " occupe " + vm.IsBusy); }
