@@ -230,7 +230,7 @@ public static class SofcomCapture
         var site = SofcomOrbat.Load(Path.Combine(_dir, "essai-orbat.json")); sq.StartOrbat(site, true); await Task.Delay(1000); _log.WriteLine("orbat site " + Arbre()); Dit("fichier du site: " + site.Groups.Count + " groupes", site.Groups.All(g => SofcomTree.Find(T.Current, g.Name) != 0 && SofcomTree.ParentOf(T.Current, SofcomTree.Find(T.Current, g.Name)) == (g.Under == "" ? 0 : SofcomTree.Find(T.Current, g.Under)))); await Shot(w, "orbat-site");
         // sans le code
         op.ForgetCodeCommand.Execute(null); avant = T.Version; sq.LeaveCommand.Execute(null); await Task.Delay(600); sq.StartOrbat(SofcomOrbat.Read(F(string.Join(",", Pl("Kestrel", "RED"), Pl("Osprey", "RED")))), true); await Task.Delay(1000); Dit("sans le code ni LEAD: je suis place, pas Osprey: " + sq.OrbatText.Replace("\n", " / "), T.Version == avant && S.MyPost.Place == "RED" && sq.OrbatText.Contains("commandement"));
-        await Shot(w, "orbat-sans-code"); osprey.Close(); swift.Close(); merlin.Close(); sq.LeaveCommand.Execute(null); vm.FreeModeCommand.Execute(null); T.Reset(); op.ReloadCode(); await Task.Delay(1000);
+        var z = (FrameworkElement)Cherche<System.Windows.Controls.Border>(w, q => q.Name == "OutsideZone"); Dit("la zone Sans place reste visible: " + (int)z.ActualHeight, z.ActualHeight >= 70); Set(vm, "Notice", ""); await Shot(w, "orbat-sans-code"); osprey.Close(); swift.Close(); merlin.Close(); sq.LeaveCommand.Execute(null); vm.FreeModeCommand.Execute(null); T.Reset(); op.ReloadCode(); await Task.Delay(1000);
     }
 
     public static async Task RunAsync(SofcomWindow w, SofcomViewModel vm)
