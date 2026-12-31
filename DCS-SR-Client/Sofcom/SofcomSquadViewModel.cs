@@ -115,6 +115,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
     public string OrbatText { get; private set; } = "";
 
     public bool HasOrbat => OrbatText.Length > 0;
+    public bool HasNoOrbat => !HasOrbat;
 
     private static SofcomProfile Profile => SofcomTable.Instance.Current;
     private static SofcomSquad Squad => SofcomSquad.Instance;
@@ -323,23 +324,30 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
 
     private string GetOrbatText(bool isBoss)
     {
-        var missing = _orbat.Groups.Count(g => SofcomTree.Find(Profile, g.Name) == 0);
+        var missing = _orbat.Groups.Where(g => SofcomTree.Find(Profile, g.Name) == 0).Select(g => g.Name).ToList();
+        var silent = _orbat.Groups.Where(g => SofcomTree.Find(Profile, g.Name) is var n and > 0 &&
+                                              Profile.Channels[n - 1] is { Frequency: 0, IsHidden: false })
+            .Select(g => g.Name).ToList();
         var lines = new List<string> { _orbat.Name.Length == 0 ? "ORBAT ouvert" : $"ORBAT : {_orbat.Name}" };
 
-        if (missing > 0)
-            lines.Add($"Groupes absents de l'organigramme : {missing}. Mets le code de modification dans les réglages, puis rouvre le fichier.");
+        if (missing.Count > 0) lines.Add($"Pas dans l'organigramme : {Join(missing)}.");
+        if (silent.Count > 0) lines.Add($"Sans fréquence : {Join(silent)}.");
         if (_seatsLeft.Count == 0)
         {
             lines.Add("Tout le monde est à sa place.");
         }
         else
         {
-            if (!isBoss) lines.Add("Place-toi dans le groupe de commandement pour placer les autres.");
-            lines.Add("Pas encore placés : " + string.Join(", ", _seatsLeft.Select(s => s.Name).Take(8)) +
-                      (_seatsLeft.Count > 8 ? $" et {_seatsLeft.Count - 8} de plus" : "") + ".");
+            if (!isBoss) lines.Add("Il faut être LEAD ou au commandement pour placer les autres.");
+            lines.Add($"Pas encore placés : {Join(_seatsLeft.Select(s => s.Name).ToList())}.");
         }
 
         return string.Join("\n", lines);
+
+        static string Join(List<string> names)
+        {
+            return string.Join(", ", names.Take(8)) + (names.Count > 8 ? $" et {names.Count - 8} de plus" : "");
+        }
     }
 
     private void FollowInvite()
