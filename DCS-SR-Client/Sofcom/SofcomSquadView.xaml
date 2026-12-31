@@ -248,6 +248,18 @@
                                    TextWrapping="Wrap" />
                     </StackPanel>
                 </StackPanel>
+                <StackPanel Margin="0,12,0,0" DockPanel.Dock="Bottom">
+                    <Button HorizontalAlignment="Left"
+                            Command="{Binding Squad.OpenOrbatCommand}"
+                            Content="Ouvrir un ORBAT"
+                            Style="{StaticResource SfButton}"
+                            ToolTip="Le fichier « Extraire pour la radio » du site" />
+                    <TextBlock Margin="0,8,0,0"
+                               FontSize="14"
+                               Text="{Binding Squad.OrbatText}"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding Squad.HasOrbat, Mode=OneWay, Converter={StaticResource SfVisible}}" />
+                </StackPanel>
                 <TextBlock Margin="0,10,0,0"
                            DockPanel.Dock="Bottom"
                            FontSize="14"

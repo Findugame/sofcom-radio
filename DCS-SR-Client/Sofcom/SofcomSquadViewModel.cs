@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using Ciribob.DCS.SimpleRadio.Standalone.Client.Utils;
 using Ciribob.DCS.SimpleRadio.Standalone.Common.Helpers;
+using Microsoft.Win32;
 
 namespace Ciribob.DCS.SimpleRadio.Standalone.Client.Sofcom;
 
@@ -67,11 +69,16 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
     private List<SofcomMember> _members = new();
     private int _tick;
 
+    private readonly Dictionary<string, DateTime> _lateSince = new();
+    private SofcomOrbat _orbat;
+    private List<SofcomOrbat.Seat> _seatsLeft = new();
+
     public SofcomSquadViewModel(SofcomViewModel parent)
     {
         _parent = parent;
         LeaveCommand = new DelegateCommand(() => PlaceMe(""));
         DeclineCommand = new DelegateCommand(Decline);
+        OpenOrbatCommand = new DelegateCommand(OpenOrbat);
         SofcomSquad.Instance.MyPostChanged += OnMyPostChanged;
         SofcomTable.Instance.Changed += OnTableChanged;
     }
@@ -102,11 +109,22 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
     public bool HasInvite => InviteText.Length > 0;
     public ICommand DeclineCommand { get; }
 
+    public ICommand OpenOrbatCommand { get; }
+
+    /// <summary>What is left to do with the squads prepared on the website. Empty without a file.</summary>
+    public string OrbatText { get; private set; } = "";
+
+    public bool HasOrbat => OrbatText.Length > 0;
+
     private static SofcomProfile Profile => SofcomTable.Instance.Current;
     private static SofcomSquad Squad => SofcomSquad.Instance;
 
     public void OnConnected()
     {
+        // the file of another operation
+        _orbat = null;
+        OrbatText = "";
+
         var settings = _parent.Settings;
         var isRecent = DateTime.UtcNow - settings.PlaceTime < TimeSpan.FromHours(6);
         if (Squad.MyPost.Place.Length == 0 && isRecent && !string.IsNullOrEmpty(settings.Place))
@@ -146,6 +164,7 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
             _members = Squad.Follow(Profile, me, _parent.Callsign, others);
             FollowSuccessor();
             FollowInvite();
+            FollowOrbat();
             Draw();
         }
 
@@ -191,6 +210,138 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
         Assign(member, member.Post with { Leads = team });
     }
 
+    // ---- the squads prepared on the website ----
+
+    private void OpenOrbat()
+    {
+        var dialog = new OpenFileDialog { Filter = "ORBAT du site (*.json)|*.json", Title = "Ouvrir un ORBAT" };
+        if (dialog.ShowDialog() != true) return;
+
+        try
+        {
+            var orbat = SofcomOrbat.Load(dialog.FileName);
+            StartOrbat(orbat, ConfirmChart(orbat));
+        }
+        catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
+        {
+            _parent.ShowNotice(ex is FormatException ? ex.Message : "Impossible de lire ce fichier.");
+        }
+    }
+
+    /// <summary>The frequency of a group that goes away is lost for everyone: that is asked first.</summary>
+    private static bool ConfirmChart(SofcomOrbat orbat)
+    {
+        var table = SofcomTable.Instance.CanEdit ? orbat.Apply(Profile) : null;
+        if (table == null) return true;
+
+        var lost = Profile.Channels.Where(c => c.Name.Length > 0 && c.Frequency != 0 &&
+                                               table.Channels.All(t => t.Name != c.Name)).Select(c => c.Name).ToList();
+        return lost.Count == 0 || MessageBox.Show(
+            "Ces groupes ne sont pas dans l'ORBAT. Ils seront enlevés de l'organigramme pour tout le monde, avec leur fréquence :\n\n" +
+            string.Join(", ", lost) + "\n\nSi tu réponds Non, l'organigramme ne change pas et les gens sont placés quand même.",
+            "Changer l'organigramme ?", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+    }
+
+    /// <summary>Changes the chart when I may, then places everyone, also those who connect later.</summary>
+    /// <exception cref="FormatException">there are too many groups</exception>
+    public void StartOrbat(SofcomOrbat orbat, bool changeChart)
+    {
+        if (_parent.Tree.IsEditing)
+        {
+            _parent.ShowNotice("Termine ou annule d'abord ta modification.");
+            return;
+        }
+
+        if (changeChart && SofcomTable.Instance.CanEdit && orbat.Apply(Profile) is { } table)
+            SofcomTable.Instance.Publish(table);
+
+        _orbat = orbat;
+        _seatsLeft = orbat.Seats.ToList();
+        _lateSince.Clear();
+        SeatMe();
+        Reload();
+    }
+
+    /// <summary>First, because my place says who I can move. But whoever commands does not lose that by opening the file.</summary>
+    private void SeatMe()
+    {
+        var me = _members.FirstOrDefault(m => m.IsMe);
+        var seat = me == null ? null : SofcomOrbat.Find(_seatsLeft, me.Name);
+        if (seat == null || SofcomTree.Find(Profile, seat.Place) == 0) return;
+
+        _seatsLeft.Remove(seat);
+        var isCommand = SofcomTree.IsCommand(Profile, SofcomTree.Find(Profile, Squad.MyPost.Place));
+        if (!isCommand) Squad.Assign(Profile, me, new SofcomPost(seat.Place, seat.Leads), 0);
+        else if (SofcomTree.Find(Profile, seat.Place) != SofcomTree.Find(Profile, Squad.MyPost.Place))
+            _parent.ShowNotice($"Tu restes dans {Squad.MyPost.Place} pour placer les autres. Ta place est dans {seat.Place}.");
+    }
+
+    private void FollowOrbat()
+    {
+        if (_orbat == null || !_parent.IsSquadMode) return;
+
+        var isBoss = SofcomTree.IsBoss(Profile, Squad.MyPost);
+        var seated = new HashSet<string>();
+        foreach (var member in _members.Where(m => !m.IsMe && (m.IsActive || !m.IsSofcom)).ToList())
+        {
+            var seat = SofcomOrbat.Find(_seatsLeft, member.Name);
+            if (seat == null || SofcomTree.Find(Profile, seat.Place) == 0) continue;
+
+            var post = SofcomTree.Clean(Profile, new SofcomPost(seat.Place, seat.Leads));
+            if (member.Post != post && (!isBoss || !HasMyTable(member) || !Seat(member, post, seated))) continue;
+            _seatsLeft.Remove(seat);
+            seated.Add(member.Guid);
+        }
+
+        OrbatText = GetOrbatText(isBoss);
+    }
+
+    /// <param name="seated">who already got his seat in this turn: the list still shows the old one</param>
+    private bool Seat(SofcomMember member, SofcomPost post, HashSet<string> seated)
+    {
+        if (!Squad.Assign(Profile, member, post, GetVersion(member))) return false;
+
+        // one leader for each team. I give mine away when his radio has the order, see FollowSuccessor
+        foreach (var old in _members.Where(m => m.Guid != member.Guid && post.Leads.Length > 0 &&
+                                                m.Post.Leads == post.Leads && !seated.Contains(m.Guid)))
+            if (old.IsMe) _successor = member.Guid;
+            else Squad.Assign(Profile, old, old.Post with { Leads = "" }, GetVersion(old));
+        return true;
+    }
+
+    /// <summary>
+    ///     A radio that does not know the group yet would put him nowhere. It gets the new chart in a second or two,
+    ///     and one that never takes it is not waited for.
+    /// </summary>
+    private bool HasMyTable(SofcomMember member)
+    {
+        var note = SofcomSquad.Read(_parent.Srs.Clients.Clients.GetValueOrDefault(member.Guid)?.RadioInfo?.unit);
+        if (note == null || note.TableId == SofcomTable.Instance.Id) return true;
+        if (_lateSince.TryAdd(member.Guid, DateTime.UtcNow)) return false;
+        return DateTime.UtcNow - _lateSince[member.Guid] > TimeSpan.FromSeconds(10);
+    }
+
+    private string GetOrbatText(bool isBoss)
+    {
+        var missing = _orbat.Groups.Count(g => SofcomTree.Find(Profile, g.Name) == 0);
+        var lines = new List<string> { _orbat.Name.Length == 0 ? "ORBAT ouvert" : $"ORBAT : {_orbat.Name}" };
+
+        if (missing > 0)
+            lines.Add($"Groupes absents de l'organigramme : {missing}. Mets le code de modification dans les réglages, puis rouvre le fichier.");
+        if (_seatsLeft.Count == 0)
+        {
+            lines.Add("Tout le monde est à sa place.");
+        }
+        else
+        {
+            if (!isBoss) lines.Add("Place-toi dans le groupe de commandement pour placer les autres.");
+            lines.Add("Pas encore placés : " + string.Join(", ", _seatsLeft.Select(s => s.Name).Take(8)) +
+                      (_seatsLeft.Count > 8 ? $" et {_seatsLeft.Count - 8} de plus" : "") + ".");
+        }
+
+        return string.Join("\n", lines);
+    }
+
     private void FollowInvite()
     {
         var leaders = _members.Where(m => !m.IsMe && m.IsActive && SofcomTree.IsBoss(Profile, m.Post)).ToList();
@@ -232,12 +383,16 @@ public class SofcomSquadViewModel : PropertyChangedBaseClass
 
     private void Assign(SofcomMember member, SofcomPost post)
     {
-        var other = _parent.Srs.Clients.Clients.GetValueOrDefault(member.Guid);
-        var version = SofcomSquad.Read(other?.RadioInfo?.unit)?.Version ?? 0;
-        if (!Squad.Assign(Profile, member, post, version)) ShowRights();
+        if (!Squad.Assign(Profile, member, post, GetVersion(member))) ShowRights();
 
         _tick = 0;
         Refresh();
+    }
+
+    /// <summary>The version his radio last gave.</summary>
+    private int GetVersion(SofcomMember member)
+    {
+        return SofcomSquad.Read(_parent.Srs.Clients.Clients.GetValueOrDefault(member.Guid)?.RadioInfo?.unit)?.Version ?? 0;
     }
 
     public void ShowRights()
