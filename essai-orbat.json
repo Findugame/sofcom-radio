@@ -1,0 +1,105 @@
+{
+  "type": "sofcom-escouades",
+  "version": 1,
+  "nom": "Opération exemple",
+  "groupes": [
+    {
+      "nom": "SUNRAY",
+      "sous": ""
+    },
+    {
+      "nom": "SQUAD SOL",
+      "sous": "SUNRAY"
+    },
+    {
+      "nom": "BLUE",
+      "sous": "SQUAD SOL"
+    },
+    {
+      "nom": "RED 2",
+      "sous": "RED"
+    },
+    {
+      "nom": "RED",
+      "sous": "SQUAD SOL"
+    },
+    {
+      "nom": "BLUE 1",
+      "sous": "BLUE"
+    },
+    {
+      "nom": "BLUE 2",
+      "sous": "BLUE"
+    },
+    {
+      "nom": "SUPPORT",
+      "sous": "SUNRAY"
+    },
+    {
+      "nom": "SQUAD MER",
+      "sous": "SUNRAY"
+    },
+    {
+      "nom": "AIR 1",
+      "sous": "SQUAD MER"
+    },
+    {
+      "nom": "AIR 2",
+      "sous": "SQUAD MER"
+    },
+    {
+      "nom": "RED 3",
+      "sous": "RED"
+    },
+    {
+      "nom": "GROUPE 1",
+      "sous": ""
+    },
+    {
+      "nom": "GROUPE 2",
+      "sous": ""
+    },
+    {
+      "nom": "GROUPE 3",
+      "sous": ""
+    },
+    {
+      "nom": "GROUPE 4",
+      "sous": ""
+    },
+    {
+      "nom": "GROUPE 5",
+      "sous": ""
+    },
+    {
+      "nom": "GROUPE 6",
+      "sous": ""
+    },
+    {
+      "nom": "GROUPE 7",
+      "sous": ""
+    }
+  ],
+  "places": [
+    {
+      "nom": "SUNRAY",
+      "groupe": "SUNRAY",
+      "chef": ""
+    },
+    {
+      "nom": "BLUE LEAD",
+      "groupe": "BLUE",
+      "chef": ""
+    },
+    {
+      "nom": "INVITE 1",
+      "groupe": "RED 2",
+      "chef": "RED"
+    },
+    {
+      "nom": "SUPPORT",
+      "groupe": "SUPPORT",
+      "chef": ""
+    }
+  ]
+}
