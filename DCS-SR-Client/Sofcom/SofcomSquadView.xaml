@@ -254,18 +254,21 @@
                             Content="Ouvrir un ORBAT"
                             Style="{StaticResource SfButton}"
                             ToolTip="Le fichier « Extraire pour la radio » du site" />
-                    <TextBlock Margin="0,8,0,0"
-                               FontSize="14"
-                               Text="{Binding Squad.OrbatText}"
-                               TextWrapping="Wrap"
-                               Visibility="{Binding Squad.HasOrbat, Mode=OneWay, Converter={StaticResource SfVisible}}" />
+                    <!--  never so high that the people without a group have no room left  -->
+                    <ScrollViewer MaxHeight="88"
+                                  Margin="0,8,0,0"
+                                  VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding Squad.HasOrbat, Mode=OneWay, Converter={StaticResource SfVisible}}">
+                        <TextBlock FontSize="14" Text="{Binding Squad.OrbatText}" TextWrapping="Wrap" />
+                    </ScrollViewer>
                 </StackPanel>
                 <TextBlock Margin="0,10,0,0"
                            DockPanel.Dock="Bottom"
                            FontSize="14"
                            Foreground="{StaticResource SfDim}"
                            Text="{Binding Squad.RightsText}"
-                           TextWrapping="Wrap" />
+                           TextWrapping="Wrap"
+                           Visibility="{Binding Squad.HasNoOrbat, Mode=OneWay, Converter={StaticResource SfVisible}}" />
                 <Border x:Name="OutsideZone"
                         Margin="0,24,0,0"
                         Padding="0,8,0,8"
