@@ -77,7 +77,6 @@ public class SofcomOrbat
     public SofcomProfile Apply(SofcomProfile current)
     {
         var table = current.Copy(current.Name);
-        table.IsTable = true;
         var count = table.Channels.Count;
 
         int FindAny(string name) =>
